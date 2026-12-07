@@ -16,8 +16,15 @@
     <form id="f" autocomplete="off" onsubmit="return false">
       <label>Full name<input id="name" type="text" placeholder="First Last" maxlength="60" autocomplete="name"></label>
       <label>Title<input id="title" type="text" maxlength="70" value="Global Product Manager, EEG"></label>
-      <label>Email<input id="email" type="email" placeholder="first.last@synthesyshealth.com" maxlength="80" autocomplete="email"></label>
-      <label>Phone<input id="phone" type="tel" placeholder="(555) 123-4567" maxlength="30" autocomplete="tel"></label>
+      <label>Email<input id="email" type="text" placeholder="first.last" maxlength="80" autocomplete="email" autocapitalize="off" spellcheck="false" inputmode="email">
+        <span class="domain"><span class="at">@</span><select id="emailDomain" aria-label="Email domain">
+          <option value="synthesyshealth.com" selected>synthesyshealth.com</option>
+          <option value="lifelinesneuro.com">lifelinesneuro.com</option>
+          <option value="anseeg.com">anseeg.com</option>
+          <option value="neurovativediagnostics.com">neurovativediagnostics.com</option>
+        </select></span>
+      </label>
+      <label>Phone<select id="phoneCountry" aria-label="Phone country"></select><input id="phone" type="tel" placeholder="(555) 123 4567" maxlength="30" autocomplete="tel"></label>
     </form>
     <p class="hint">Everything else (logo, tagline band, website) is fixed. The preview updates as you type; nothing you enter is sent or stored anywhere.</p>
     <div class="btns">
@@ -46,6 +53,6 @@
   </section>
 </main>
 <script src="render.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

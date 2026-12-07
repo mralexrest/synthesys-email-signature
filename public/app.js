@@ -1,12 +1,110 @@
+import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingCode, validatePhoneNumberLength } from './vendor/libphonenumber-js-1.13.18.min.js';
+
 (function () {
   var R = window.SigRender, A = null;
   var $ = function (id) { return document.getElementById(id); };
-  var els = { name: $('name'), title: $('title'), email: $('email'), phone: $('phone') };
+  var els = { name: $('name'), title: $('title'), email: $('email'), domain: $('emailDomain'), phone: $('phone'), country: $('phoneCountry') };
+  var DOMAINS = ['synthesyshealth.com', 'lifelinesneuro.com', 'anseeg.com', 'neurovativediagnostics.com'];
+  var phoneNational = '';
+  var phoneE164 = '';
   var status = $('status'), timer;
   var ASSET_ORIGIN = location.origin; // absolute URLs are required by email clients
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function fields() { return { name: els.name.value, title: els.title.value, email: els.email.value, phone: els.phone.value }; }
+  function callingCode(country) { return String(getCountryCallingCode(country)); }
+  function clampNational(country, digits) {
+    var max = Math.max(4, 15 - callingCode(country).length);
+    var d = String(digits || '').slice(0, max);
+    while (d.length && validatePhoneNumberLength(d, country) === 'TOO_LONG') d = d.slice(0, -1);
+    return d;
+  }
+  // US display matches the template: "(708) 765 3941" (space, no dash).
+  // Other countries use AsYouType international. formatInternational() replaces it
+  // when the number is valid and that form is at least as grouped (they match once complete).
+  function preferInternational(display, national, country) {
+    var parsed = national ? parsePhoneNumberFromString(national, country) : null;
+    if (!parsed) return { display: display, e164: '' };
+    var canonical = parsed.formatInternational();
+    var chosen = display;
+    if (canonical && parsed.isValid() && canonical.replace(/\D/g, '') === String(display).replace(/\D/g, '') && canonical.split(' ').length >= String(display).split(' ').length) chosen = canonical;
+    return { display: chosen, e164: parsed.number };
+  }
+  function formatPhoneInput(country, raw) {
+    var trimmed = String(raw || '').trim();
+    if (trimmed.charAt(0) === '+') {
+      var ayt = new AsYouType();
+      var display = ayt.input(trimmed);
+      var num = ayt.getNumber();
+      var digits = trimmed.replace(/\D/g, '');
+      var detected = num && num.country;
+      var foreign = digits.length > 0 && digits.indexOf(callingCode(country)) !== 0 && !(detected && callingCode(detected) === callingCode(country));
+      if (!detected && foreign) return { country: country, national: '', display: display, e164: '' };
+      var next = detected || country;
+      var national = clampNational(next, (num && num.nationalNumber) || '');
+      if (next === 'US') {
+        var displayUS = national ? new AsYouType('US').input(national).replace(/-(\d*)$/, ' $1') : display;
+        var parsedUSPlus = national ? parsePhoneNumberFromString(national, 'US') : null;
+        return { country: 'US', national: national, display: national ? displayUS : display, e164: (parsedUSPlus && parsedUSPlus.number) || '' };
+      }
+      if (!national) return { country: next, national: '', display: display, e164: '' };
+      if (national !== (num && num.nationalNumber)) display = new AsYouType().input('+' + callingCode(next) + national);
+      var intl = preferInternational(display, national, next);
+      return { country: next, national: national, display: intl.display, e164: intl.e164 || ('+' + callingCode(next) + national) };
+    }
+    var digits = trimmed.replace(/\D/g, '');
+    if (country === 'US') {
+      var nationalUS = digits;
+      if (nationalUS.length > 10 && nationalUS.charAt(0) === '1') nationalUS = nationalUS.slice(1);
+      nationalUS = clampNational('US', nationalUS.slice(0, 10));
+      var displayUS = nationalUS ? new AsYouType('US').input(nationalUS).replace(/-(\d*)$/, ' $1') : '';
+      var parsedUS = nationalUS ? parsePhoneNumberFromString(nationalUS, 'US') : null;
+      return { country: 'US', national: nationalUS, display: displayUS, e164: (parsedUS && parsedUS.number) || (nationalUS ? '+1' + nationalUS : '') };
+    }
+    var stripped = digits.replace(/^0/, '');
+    if (!stripped) return { country: country, national: '', display: digits === '0' ? '+' + callingCode(country) : '', e164: '' };
+    stripped = clampNational(country, stripped);
+    var displayIntl = new AsYouType().input('+' + callingCode(country) + stripped);
+    var intlNat = preferInternational(displayIntl, stripped, country);
+    var parsedNat = parsePhoneNumberFromString(stripped, country);
+    return { country: country, national: (parsedNat && parsedNat.nationalNumber) || stripped, display: intlNat.display, e164: intlNat.e164 || ('+' + callingCode(country) + stripped) };
+  }
+  function phonePlaceholder(country) {
+    return country === 'US' ? '(555) 123 4567' : '+' + callingCode(country) + ' ';
+  }
+  function fillCountries() {
+    var names = (typeof Intl !== 'undefined' && Intl.DisplayNames) ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+    var items = [];
+    getCountries().forEach(function (code) {
+      var calling;
+      try { calling = callingCode(code); } catch (e) { return; }
+      var name = code;
+      if (names) { try { name = names.of(code) || code; } catch (e2) { name = code; } }
+      items.push({ code: code, label: name + ' +' + calling });
+    });
+    items.sort(function (a, b) { return a.label.localeCompare(b.label, 'en'); });
+    els.country.innerHTML = items.map(function (item) {
+      return '<option value="' + item.code + '">' + item.label.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+    }).join('');
+    els.country.value = 'US';
+    els.phone.placeholder = phonePlaceholder('US');
+  }
+  function emailAddress() {
+    var local = els.email.value.replace(/\s+/g, '');
+    if (!local) return '';
+    return local + '@' + els.domain.value;
+  }
+  function fields() {
+    return { name: els.name.value, title: els.title.value, email: emailAddress(), phone: phoneNational ? els.phone.value : '', tel: phoneNational ? phoneE164 : '' };
+  }
+  function rememberPhone(result) {
+    if (result.country !== els.country.value) {
+      els.country.value = result.country;
+      els.phone.placeholder = phonePlaceholder(result.country);
+    }
+    phoneNational = result.national;
+    phoneE164 = result.national ? result.e164 : '';
+    els.phone.value = result.display;
+  }
   function valid() { var f = fields(); return R.clean(f.name) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.clean(f.email)); }
   function say(msg, err) { status.textContent = msg; status.className = err ? 'err' : ''; clearTimeout(timer); if (msg) timer = setTimeout(function () { status.textContent = ''; }, 6000); }
 
@@ -22,7 +120,7 @@
     }
     var linkStyle = 'color:#1A1A1A;text-decoration:none;';
     var rows = '';
-    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '" style="' + linkStyle + '">' + esc(phone) + '</a>');
+    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + esc(phone) + '</a>');
     rows += row('icon-mail.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle + '">' + esc(email) + '</a>');
     rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">synthesyshealth.com</a>');
     return '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
@@ -78,7 +176,74 @@
     copyRich(buildHtml(fields(), ASSET_ORIGIN)).then(function () { say('Signature copied. Paste it into your Outlook signature editor.'); }, function () { say('Could not copy automatically. Try Copy HTML or download the PNG.', true); });
   };
 
-  Object.keys(els).forEach(function (k) { els[k].addEventListener('input', update); });
+  function emailFromText(text) {
+    var v = String(text || '');
+    var at = v.lastIndexOf('@');
+    if (at === -1) return { local: v.replace(/\s+/g, ''), domain: '' };
+    var domain = v.slice(at + 1).trim().toLowerCase().split(/[\s>]/)[0];
+    var local = v.slice(0, at);
+    var lt = local.lastIndexOf('<');
+    if (lt !== -1) local = local.slice(lt + 1);
+    return { local: local.replace(/\s+/g, ''), domain: domain };
+  }
+  function onEmailPaste(e) {
+    var text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (text.indexOf('@') === -1) return;
+    e.preventDefault();
+    var parsed = emailFromText(text);
+    if (parsed.domain && DOMAINS.indexOf(parsed.domain) !== -1) els.domain.value = parsed.domain;
+    els.email.value = parsed.local;
+    update();
+  }
+  function onEmailInput() {
+    var parsed = emailFromText(els.email.value);
+    if (parsed.domain && DOMAINS.indexOf(parsed.domain) !== -1) {
+      els.domain.value = parsed.domain;
+      els.email.value = parsed.local;
+    } else if (parsed.local !== els.email.value && els.email.value.indexOf('@') === -1) {
+      var pos = Math.min(els.email.selectionStart || parsed.local.length, parsed.local.length);
+      els.email.value = parsed.local;
+      try { els.email.setSelectionRange(pos, pos); } catch (e) {}
+    }
+    update();
+  }
+  function placeCursor(raw, cursor, display) {
+    var el = els.phone;
+    if (cursor >= raw.length) { try { el.setSelectionRange(display.length, display.length); } catch (e) {} return; }
+    var digitsBefore = raw.slice(0, cursor).replace(/\D/g, '').length;
+    if (raw.trim().charAt(0) !== '+' && display.charAt(0) === '+') {
+      if (raw.replace(/\D/g, '').charAt(0) === '0' && digitsBefore > 0) digitsBefore -= 1;
+      digitsBefore += callingCode(els.country.value).length;
+    }
+    var pos = display.length, seen = 0;
+    if (digitsBefore <= 0) pos = 0;
+    else for (var i = 0; i < display.length; i++) {
+      if (/\d/.test(display.charAt(i))) { seen++; if (seen >= digitsBefore) { pos = i + 1; break; } }
+    }
+    try { el.setSelectionRange(pos, pos); } catch (e2) {}
+  }
+  function onPhoneInput() {
+    var raw = els.phone.value;
+    var cursor = els.phone.selectionStart == null ? raw.length : els.phone.selectionStart;
+    var result = formatPhoneInput(els.country.value, raw);
+    rememberPhone(result);
+    placeCursor(raw, cursor, result.display);
+    update();
+  }
+  function onCountryChange() {
+    els.phone.placeholder = phonePlaceholder(els.country.value);
+    rememberPhone(formatPhoneInput(els.country.value, phoneNational));
+    update();
+  }
+
+  fillCountries();
+  els.name.addEventListener('input', update);
+  els.title.addEventListener('input', update);
+  els.email.addEventListener('paste', onEmailPaste);
+  els.email.addEventListener('input', onEmailInput);
+  els.domain.addEventListener('change', update);
+  els.phone.addEventListener('input', onPhoneInput);
+  els.country.addEventListener('change', onCountryChange);
   update();
   R.assets().then(function (a) { A = a; update(); }, function () { say('Could not load assets. Please reload.', true); });
 })();
