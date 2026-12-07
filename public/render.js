@@ -1,0 +1,148 @@
+/* Synthesys signature renderer (canvas). All coordinates are in "design px"
+   (a 550 x 275 signature); the scale factor (default 2) multiplies everything. */
+(function () {
+  var C = {
+    navy: '#00002E', royal: '#2464DF', sky: '#7EC2F3', lightGray: '#E6F1FD',
+    cloud: '#F8F9FC', lime: '#D7DF23', ink: '#1A1A1A', title: '#242424'
+  };
+  var W = 550, H = 275, BAND_Y = 187, BAND_H = H - BAND_Y;
+  var DEFAULT_TITLE = 'Global Product Manager, EEG';
+  var BASE = (document.currentScript && document.currentScript.src)
+    ? document.currentScript.src.replace(/[^\/]*$/, '') : '/';
+
+  var imgCache = {};
+  function loadImg(name) {
+    if (!imgCache[name]) {
+      imgCache[name] = new Promise(function (res, rej) {
+        var i = new Image();
+        i.onload = function () { res(i); };
+        i.onerror = function () { rej(new Error('Could not load ' + name)); };
+        i.src = BASE + 'assets/' + name;
+      });
+    }
+    return imgCache[name];
+  }
+  function loadFonts() {
+    var specs = ['400 20px "Josefin Sans"', '400 20px Urbanist', '600 20px Urbanist', '700 20px Urbanist'];
+    return Promise.all(specs.map(function (s) { return document.fonts.load(s, 'Aa'); }));
+  }
+  function assets() {
+    return Promise.all([
+      loadFonts(), loadImg('logo-navy.svg'), loadImg('icon-phone.svg'),
+      loadImg('icon-globe.svg'), loadImg('icon-mail-glyph.svg')
+    ]).then(function (r) { return { logo: r[1], phone: r[2], globe: r[3], mail: r[4] }; });
+  }
+
+  function setFont(ctx, weight, size, family) {
+    ctx.font = weight + ' ' + size + 'px ' + family;
+  }
+  function spaced(ctx, text, spacing) {
+    // width of text with letter spacing
+    if ('letterSpacing' in ctx) { ctx.letterSpacing = spacing + 'px'; var w = ctx.measureText(text).width; return w - spacing; }
+    var t = 0; for (var i = 0; i < text.length; i++) t += ctx.measureText(text[i]).width + spacing; return t - spacing;
+  }
+  // draw text (left/center aligned) with letter spacing; shrinks to fit maxW
+  function drawText(ctx, text, x, y, o) {
+    var size = o.size, maxW = o.maxW || 1e9, sp = o.spacing || 0, fam = o.family, wt = o.weight;
+    setFont(ctx, wt, size, fam);
+    var w = spaced(ctx, text, sp);
+    if (w > maxW) { var k = maxW / w; size = size * Math.max(k, 0.55); sp = sp * k; setFont(ctx, wt, size, fam); w = spaced(ctx, text, sp); }
+    ctx.fillStyle = o.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    var sx = o.center ? x - w / 2 : x;
+    if ('letterSpacing' in ctx) { ctx.letterSpacing = sp + 'px'; ctx.fillText(text, sx, y); ctx.letterSpacing = '0px'; }
+    else { var cx = sx; for (var i = 0; i < text.length; i++) { ctx.fillText(text[i], cx, y); cx += ctx.measureText(text[i]).width + sp; } }
+    return w;
+  }
+
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  // Decorative dot grid for the navy band (band-local coordinates)
+  function drawPattern(ctx) {
+    var rows = [6, 18, 30, 42, 54, 66, 78];
+    var prof = [3.1, 1.6, 1.0, 1.6, 2.4, 1.2, 0.9, 1.2, 1.6, 1.0]; // radii along a 40px period (step 4)
+    ctx.save();
+    for (var r = 0; r < rows.length; r++) {
+      var off = (r % 2) * 20;
+      for (var x = -8; x < W + 8; x += 4) {
+        var idx = Math.floor(((x + off) % 40 + 40) % 40 / 4);
+        var rad = prof[idx] * (r === 3 ? 1.25 : 1);
+        ctx.globalAlpha = 0.27; ctx.fillStyle = (idx === 0 ? C.sky : C.royal);
+        ctx.beginPath(); ctx.arc(x, rows[r], rad, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBand(ctx) {
+    ctx.fillStyle = C.navy; ctx.fillRect(0, 0, W, BAND_H);
+    drawPattern(ctx);
+    drawText(ctx, 'Scalable EEG Solutions Built Around You', 277, 22.5, { size: 17.5, weight: 650, family: 'Urbanist', color: C.sky, center: true, spacing: 0 });
+    drawText(ctx, 'Hardware \u00B7 Software \u00B7 Monitoring \u00B7 Education \u00B7 Support', 277.5, 41.2, { size: 13.1, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true });
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2; rr(ctx, 14.6, 52.6, 526.8, 23.4, 11.7); ctx.stroke();
+    drawText(ctx, 'Services provided by Neurovative & ANS   |   Equipment manufactured by Lifelines Neuro', 277.5, 68.2, { size: 13.3, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true, maxW: 505 });
+  }
+
+  function drawIcon(ctx, A, kind, cx, cy) {
+    var d = 16.5, x = cx - d / 2, y = cy - d / 2;
+    if (kind === 'phone') { ctx.drawImage(A.phone, x, y, d, d); return; }
+    if (kind === 'globe') { ctx.drawImage(A.globe, x, y, d, d); return; }
+    ctx.fillStyle = C.royal; ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, 6.2832); ctx.fill();
+    var mw = 9.4, mh = mw * 275.1 / 398.2; ctx.drawImage(A.mail, cx - mw / 2, cy - mh / 2, mw, mh);
+  }
+
+  function clean(v) { return (v || '').replace(/\s+/g, ' ').trim(); }
+
+  function drawTop(ctx, A, f) {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, BAND_Y);
+    var lw = 186, lh = lw * 1350 / 1817.3; ctx.drawImage(A.logo, 3.8, 24.6, lw, lh);
+    ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, 168);
+    var name = clean(f.name).toUpperCase(), title = clean(f.title).toUpperCase();
+    if (name) drawText(ctx, name, 212, 46.5, { size: 22.6, weight: 400, family: '"Josefin Sans"', color: C.royal, spacing: 0.6, maxW: 328 });
+    if (title) drawText(ctx, title, 211.5, 70.2, { size: 12, weight: 800, family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
+    var rows = [];
+    if (clean(f.phone)) rows.push(['phone', clean(f.phone)]);
+    if (clean(f.email)) rows.push(['mail', clean(f.email)]);
+    rows.push(['globe', 'synthesyshealth.com']);
+    var y0 = 101.2;
+    rows.forEach(function (r, i) {
+      var cy = y0 + i * 22.7;
+      drawIcon(ctx, A, r[0], 223, cy);
+      drawText(ctx, r[1], 244.5, 105 + i * 24, { size: 13.7, weight: 400, family: 'Urbanist', color: C.ink, maxW: 295 });
+    });
+  }
+
+  function makeCanvas(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+
+  function renderSignature(A, fields, scale, canvas) {
+    scale = scale || 2; canvas = canvas || makeCanvas(W * scale, H * scale);
+    canvas.width = W * scale; canvas.height = H * scale;
+    var ctx = canvas.getContext('2d'); ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    drawTop(ctx, A, fields);
+    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx); ctx.restore();
+    return canvas;
+  }
+  function renderBanner(A, scale) {
+    scale = scale || 2; var c = makeCanvas(W * scale, BAND_H * scale); var ctx = c.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0); drawBand(ctx); return c;
+  }
+  function renderLogo(A, scale) {
+    scale = scale || 2; var lw = 186, lh = Math.round(lw * 1350 / 1817.3);
+    var c = makeCanvas(lw * scale, lh * scale); var ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(A.logo, 0, 0, c.width, c.height); return c;
+  }
+  function renderIcon(A, kind, scale) {
+    scale = scale || 2; var s = 16; var c = makeCanvas(s * scale, s * scale); var ctx = c.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.imageSmoothingQuality = 'high';
+    var d = 16; if (kind === 'mail') { ctx.fillStyle = C.royal; ctx.beginPath(); ctx.arc(8, 8, 8, 0, 6.2832); ctx.fill();
+      var mw = 9, mh = mw * 275.1 / 398.2; ctx.drawImage(A.mail, 8 - mw / 2, 8 - mh / 2, mw, mh); }
+    else ctx.drawImage(kind === 'phone' ? A.phone : A.globe, 0, 0, d, d);
+    return c;
+  }
+
+  window.SigRender = { C: C, W: W, H: H, BAND_H: BAND_H, DEFAULT_TITLE: DEFAULT_TITLE, assets: assets,
+    renderSignature: renderSignature, renderBanner: renderBanner, renderLogo: renderLogo, renderIcon: renderIcon, clean: clean };
+})();
