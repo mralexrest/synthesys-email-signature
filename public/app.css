@@ -10,8 +10,11 @@ body { margin:0; font-family: Urbanist, "Segoe UI", Arial, sans-serif; backgroun
 h1 { font-family:"Josefin Sans",sans-serif; font-weight:400; font-size:24px; margin:0 0 14px; color: var(--royal); text-transform: uppercase; letter-spacing:.05em; }
 h2 { font-size:15px; margin:0 0 8px; } h2 span { font-weight:400; color:#55557a; font-size:13px; } h2:not(:first-child) { margin-top: 22px; }
 label { display:block; font-weight:600; font-size:14px; margin-bottom:12px; }
-input { display:block; width:100%; margin-top:4px; padding:10px 12px; border:1px solid #c5d3ea; border-radius:8px; font: inherit; font-weight:400; color: var(--navy); background:#fff; }
-input:focus { outline: 2px solid var(--royal); outline-offset:1px; border-color: var(--royal); }
+input, select { display:block; width:100%; margin-top:4px; padding:10px 12px; border:1px solid #c5d3ea; border-radius:8px; font: inherit; font-weight:400; color: var(--navy); background:#fff; }
+input:focus, select:focus { outline: 2px solid var(--royal); outline-offset:1px; border-color: var(--royal); }
+.domain { display:flex; align-items:center; gap:8px; margin-top:8px; }
+.domain .at { font-weight:700; }
+.domain select { margin-top:0; flex:1; width:auto; }
 .hint, .small { font-size:13px; color:#55557a; }
 .btns { display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0 4px; }
 button { font: inherit; font-weight:700; font-size:14px; padding:10px 14px; border-radius:8px; border:1px solid var(--royal); background:#fff; color: var(--royal); cursor:pointer; }
