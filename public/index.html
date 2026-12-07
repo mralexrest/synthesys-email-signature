@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Synthesys Email Signature Generator</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><img src="assets/logo-white.svg" alt="Synthesys Brain Health" height="34"><span>Email Signature Generator</span></div></header>
+<main class="wrap grid">
+  <section class="card">
+    <h1>Your details</h1>
+    <form id="f" autocomplete="off" onsubmit="return false">
+      <label>Full name<input id="name" type="text" placeholder="First Last" maxlength="60" autocomplete="name"></label>
+      <label>Title<input id="title" type="text" maxlength="70" value="Global Product Manager, EEG"></label>
+      <label>Email<input id="email" type="email" placeholder="first.last@synthesyshealth.com" maxlength="80" autocomplete="email"></label>
+      <label>Phone<input id="phone" type="tel" placeholder="(555) 123-4567" maxlength="30" autocomplete="tel"></label>
+    </form>
+    <p class="hint">Everything else (logo, tagline band, website) is fixed. The preview updates as you type; nothing you enter is sent or stored anywhere.</p>
+    <div class="btns">
+      <button id="dl" class="primary" disabled>Download PNG (2x)</button>
+      <button id="copyHtml" disabled>Copy HTML</button>
+      <button id="copySig" disabled>Copy signature</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <details class="how" open>
+      <summary>How to add it to Outlook</summary>
+      <p><b>Recommended: HTML version</b> (clickable email, phone and website). Click <b>Copy signature</b>, then:</p>
+      <ul>
+        <li><b>New Outlook (Windows/Mac):</b> Settings (gear) &rarr; Accounts &rarr; Signatures &rarr; New signature, click in the editor and paste (Ctrl/Cmd+V). Name it, set it as default for new messages/replies, and Save.</li>
+        <li><b>Classic Outlook (Windows):</b> File &rarr; Options &rarr; Mail &rarr; Signatures&hellip; &rarr; New, paste into the editor, choose defaults, OK.</li>
+        <li><b>Outlook on the web:</b> Settings (gear) &rarr; Account &rarr; Signatures &rarr; New signature, paste, set defaults, Save.</li>
+      </ul>
+      <p><b>If pasting loses the images or layout:</b> use <b>Copy HTML</b> and paste it into an HTML-capable editor, or fall back to the <b>PNG</b>: in the signature editor use Insert picture, and set its width to about 550&nbsp;px. The PNG has no clickable links.</p>
+      <p class="small">Note: some email clients hide images until the reader allows them, and the banner is loaded from this site, so keep this site online.</p>
+    </details>
+  </section>
+  <section class="card preview">
+    <h2>Image preview <span>(PNG, 1100&times;550 px, shown at 550 px)</span></h2>
+    <div class="frame"><canvas id="cv" width="1100" height="550" style="width:550px;max-width:100%;height:auto"></canvas></div>
+    <h2>HTML preview <span>(Outlook-friendly, clickable links)</span></h2>
+    <div class="frame"><div id="htmlprev"></div></div>
+  </section>
+</main>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
