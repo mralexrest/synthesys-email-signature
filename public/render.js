@@ -99,18 +99,29 @@
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, BAND_Y);
     var lw = 186, lh = lw * 1350 / 1817.3; ctx.drawImage(A.logo, 3.8, 24.6, lw, lh);
     ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, 168);
-    var name = clean(f.name).toUpperCase(), title = clean(f.title).toUpperCase();
-    if (name) drawText(ctx, name, 212, 46.5, { size: 22.6, weight: 400, family: '"Josefin Sans"', color: C.royal, spacing: 0.6, maxW: 328 });
-    if (title) drawText(ctx, title, 211.5, 70.2, { size: 12, weight: 800, family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
+    var name = clean(f.name).toUpperCase(), creds = clean(f.credentials).toUpperCase(), title = clean(f.title).toUpperCase();
+    var nameY = 46.5, credsY = 0, titleY = 0, contactBase;
+    // Name + title, with no credentials, keeps the original baselines.
+    if (title && !creds) {
+      titleY = 70.2;
+      contactBase = 105;
+    } else {
+      var y = nameY;
+      if (creds) { credsY = name ? nameY + 20 : nameY; y = credsY; }
+      if (title) { titleY = y + 16; y = titleY; }
+      contactBase = y + 28;
+    }
+    if (name) drawText(ctx, name, 212, nameY, { size: 22.6, weight: 400, family: '"Josefin Sans"', color: C.royal, spacing: 0.6, maxW: 328 });
+    if (creds) drawText(ctx, creds, 211.5, credsY, { size: 11, weight: 'italic 700', family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
+    if (title) drawText(ctx, title, 211.5, titleY, { size: 12, weight: 800, family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
     var rows = [];
     if (clean(f.phone)) rows.push(['phone', clean(f.phone)]);
     if (clean(f.email)) rows.push(['mail', clean(f.email)]);
     rows.push(['globe', 'synthesyshealth.com']);
-    var y0 = 101.2;
+    var icon0 = contactBase - 3.8;
     rows.forEach(function (r, i) {
-      var cy = y0 + i * 22.7;
-      drawIcon(ctx, A, r[0], 223, cy);
-      drawText(ctx, r[1], 244.5, 105 + i * 24, { size: 13.7, weight: 400, family: 'Urbanist', color: C.ink, maxW: 295 });
+      drawIcon(ctx, A, r[0], 223, icon0 + i * 22.7);
+      drawText(ctx, r[1], 244.5, contactBase + i * 24, { size: 13.7, weight: 400, family: 'Urbanist', color: C.ink, maxW: 295 });
     });
   }
 

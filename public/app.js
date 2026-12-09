@@ -3,7 +3,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 (function () {
   var R = window.SigRender, A = null;
   var $ = function (id) { return document.getElementById(id); };
-  var els = { name: $('name'), title: $('title'), email: $('email'), domain: $('emailDomain'), phone: $('phone'), country: $('phoneCountry') };
+  var els = { name: $('name'), credentials: $('credentials'), title: $('title'), email: $('email'), domain: $('emailDomain'), phone: $('phone'), country: $('phoneCountry') };
   var DOMAINS = ['synthesyshealth.com', 'lifelinesneuro.com', 'anseeg.com', 'neurovativediagnostics.com'];
   var phoneNational = '';
   var phoneE164 = '';
@@ -94,7 +94,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     return local + '@' + els.domain.value;
   }
   function fields() {
-    return { name: els.name.value, title: els.title.value, email: emailAddress(), phone: phoneNational ? els.phone.value : '', tel: phoneNational ? phoneE164 : '' };
+    return { name: els.name.value, credentials: els.credentials.value, title: els.title.value, email: emailAddress(), phone: phoneNational ? els.phone.value : '', tel: phoneNational ? phoneE164 : '' };
   }
   function rememberPhone(result) {
     if (result.country !== els.country.value) {
@@ -123,7 +123,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   }
 
   function buildHtml(f, origin) {
-    var name = R.clean(f.name) || 'First Last', title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone);
+    var name = R.clean(f.name) || 'First Last', credentials = R.clean(f.credentials), title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone);
     var u = function (p) { return origin + '/assets/' + p; };
     function row(icon, alt, inner) {
       return '<tr><td width="16" valign="middle" style="padding:0 12px 0 0;width:16px;height:24px;"><img src="' + u(icon) + '" width="16" height="16" alt="' + alt + '" style="display:block;border:0;width:16px;height:16px;"></td>' +
@@ -134,8 +134,9 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + msoWrap(esc(phone), MSO_FACE_SANS) + '</a>');
     rows += row('icon-mail.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle + '">' + msoWrap(esc(email), MSO_FACE_SANS) + '</a>');
     rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">' + msoWrap('synthesyshealth.com', MSO_FACE_SANS) + '</a>');
-    var nameStyle = 'font-family:' + FONT_NAME + ';mso-font-alt:' + MSO_ALT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;';
-    var titleStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;color:#242424;padding:8px 0 14px 0;';
+    var nameStyle = 'font-family:' + FONT_NAME + ';mso-font-alt:' + MSO_ALT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;' + (credentials || title ? '' : 'padding-bottom:10px;');
+    var credsStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:11px;line-height:14px;letter-spacing:2px;font-weight:bold;font-style:italic;text-transform:uppercase;color:#242424;padding:' + (title ? '6px 0 2px 0' : '6px 0 12px 0') + ';';
+    var titleStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;color:#242424;padding:' + (credentials ? '2px 0 12px 0' : '8px 0 14px 0') + ';';
     return MSO_STYLE + '\n' +
       '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
       '<tr><td style="padding:0;">\n' +
@@ -144,7 +145,8 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       '<td width="2" style="width:2px;font-size:0;line-height:0;border-left:2px solid #7EC2F3;">&nbsp;</td>\n' +
       '<td valign="middle" style="padding:6px 0 6px 20px;">\n' +
       '<div class="sig-name" style="' + nameStyle + '">' + msoWrap(esc(name), MSO_FACE_NAME) + '</div>\n' +
-      (title ? '<div style="' + titleStyle + '">' + msoWrap(esc(title), MSO_FACE_SANS) + '</div>\n' : '<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>\n') +
+      (credentials ? '<div style="' + credsStyle + '">' + msoWrap(esc(credentials), MSO_FACE_SANS) + '</div>\n' : '') +
+      (title ? '<div style="' + titleStyle + '">' + msoWrap(esc(title), MSO_FACE_SANS) + '</div>\n' : '') +
       '<table cellpadding="0" cellspacing="0" border="0">' + rows + '</table>\n' +
       '</td></tr></table>\n' +
       '</td></tr>\n' +
@@ -156,7 +158,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 
   function update() {
     var f = fields();
-    var show = { name: R.clean(f.name) || 'First Last', title: f.title, email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone) };
+    var show = { name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title), email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone) };
     if (A) R.renderSignature(A, show, 2, $('cv'));
     $('htmlprev').innerHTML = buildHtml(f, ASSET_ORIGIN);
     var ok = !!(A && valid());
@@ -252,6 +254,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 
   fillCountries();
   els.name.addEventListener('input', update);
+  els.credentials.addEventListener('input', update);
   els.title.addEventListener('input', update);
   els.email.addEventListener('paste', onEmailPaste);
   els.email.addEventListener('input', onEmailInput);
