@@ -108,29 +108,43 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   function valid() { var f = fields(); return R.clean(f.name) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.clean(f.email)); }
   function say(msg, err) { status.textContent = msg; status.className = err ? 'err' : ''; clearTimeout(timer); if (msg) timer = setTimeout(function () { status.textContent = ''; }, 6000); }
 
-  var FONT_SANS = "'Urbanist','Segoe UI',Calibri,Arial,Helvetica,sans-serif";
+  // Word uses only the first installed face, then Times New Roman. mso-font-alt and the
+  // MSO <font> wrappers are the Outlook-only fallback; other clients keep this stack.
+  var FONT_SANS = "'Urbanist','Segoe UI',Calibri,Helvetica,Arial,sans-serif";
   var FONT_NAME = "'Josefin Sans','Century Gothic','Segoe UI',Arial,sans-serif";
+  var MSO_ALT_SANS = "'Segoe UI'";
+  var MSO_ALT_NAME = "'Century Gothic'";
+  var MSO_FACE_SANS = 'Segoe UI, Calibri, Arial, sans-serif';
+  var MSO_FACE_NAME = 'Century Gothic, Segoe UI, Arial, sans-serif';
+  var MSO_STYLE = "<!--[if mso]><style>td, span, a, p, div { font-family: 'Segoe UI', Calibri, Arial, sans-serif !important; } .sig-name { font-family: 'Century Gothic', 'Segoe UI', Arial, sans-serif !important; }</style><![endif]-->";
+
+  function msoWrap(inner, face) {
+    return '<!--[if mso]><font face="' + face + '"><![endif]-->' + inner + '<!--[if mso]></font><![endif]-->';
+  }
 
   function buildHtml(f, origin) {
     var name = R.clean(f.name) || 'First Last', title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone);
     var u = function (p) { return origin + '/assets/' + p; };
     function row(icon, alt, inner) {
       return '<tr><td width="16" valign="middle" style="padding:0 12px 0 0;width:16px;height:24px;"><img src="' + u(icon) + '" width="16" height="16" alt="' + alt + '" style="display:block;border:0;width:16px;height:16px;"></td>' +
-        '<td valign="middle" style="padding:0;height:24px;font-family:' + FONT_SANS + ';font-size:14px;line-height:20px;color:#1A1A1A;">' + inner + '</td></tr>';
+        '<td valign="middle" style="padding:0;height:24px;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:14px;line-height:20px;color:#1A1A1A;">' + inner + '</td></tr>';
     }
-    var linkStyle = 'color:#1A1A1A;text-decoration:none;';
+    var linkStyle = 'color:#1A1A1A;text-decoration:none;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';';
     var rows = '';
-    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + esc(phone) + '</a>');
-    rows += row('icon-mail.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle + '">' + esc(email) + '</a>');
-    rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">synthesyshealth.com</a>');
-    return '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
+    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + msoWrap(esc(phone), MSO_FACE_SANS) + '</a>');
+    rows += row('icon-mail.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle + '">' + msoWrap(esc(email), MSO_FACE_SANS) + '</a>');
+    rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">' + msoWrap('synthesyshealth.com', MSO_FACE_SANS) + '</a>');
+    var nameStyle = 'font-family:' + FONT_NAME + ';mso-font-alt:' + MSO_ALT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;';
+    var titleStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;color:#242424;padding:8px 0 14px 0;';
+    return MSO_STYLE + '\n' +
+      '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
       '<tr><td style="padding:0;">\n' +
       '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;"><tr>\n' +
       '<td width="188" valign="middle" align="center" style="width:188px;padding:12px 0 12px 0;"><a href="https://synthesyshealth.com"><img src="' + u('signature-logo.png') + '" width="158" height="116" alt="Synthesys Brain Health" style="display:block;border:0;width:158px;height:116px;margin:0 auto;"></a></td>\n' +
       '<td width="2" style="width:2px;font-size:0;line-height:0;border-left:2px solid #7EC2F3;">&nbsp;</td>\n' +
       '<td valign="middle" style="padding:6px 0 6px 20px;">\n' +
-      '<div style="font-family:' + FONT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;">' + esc(name) + '</div>\n' +
-      (title ? '<div style="font-family:' + FONT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;color:#242424;padding:8px 0 14px 0;">' + esc(title) + '</div>\n' : '<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>\n') +
+      '<div class="sig-name" style="' + nameStyle + '">' + msoWrap(esc(name), MSO_FACE_NAME) + '</div>\n' +
+      (title ? '<div style="' + titleStyle + '">' + msoWrap(esc(title), MSO_FACE_SANS) + '</div>\n' : '<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>\n') +
       '<table cellpadding="0" cellspacing="0" border="0">' + rows + '</table>\n' +
       '</td></tr></table>\n' +
       '</td></tr>\n' +
