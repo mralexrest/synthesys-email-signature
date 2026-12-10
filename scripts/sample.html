@@ -6,7 +6,7 @@
 var q = new URLSearchParams(location.search), kind = q.get('kind') || 'sample';
 SigRender.assets().then(function (A) {
   var c;
-  if (kind === 'sample') c = SigRender.renderSignature(A, { name: q.get('name') || 'Alex Rest', credentials: q.get('credentials') || '', title: q.get('title') || SigRender.DEFAULT_TITLE, email: q.get('email') || 'alex.rest@synthesyshealth.com', phone: q.get('phone') || '(708) 765 3941' }, 2);
+  if (kind === 'sample') c = SigRender.renderSignature(A, { name: q.get('name') || 'Alex Rest', credentials: q.get('credentials') || '', title: q.get('title') || SigRender.DEFAULT_TITLE, email: q.get('email') || 'alex.rest@synthesyshealth.com', phone: q.get('phone') || '(708) 765 3941', brand: q.get('brand') || 'synthesys' }, 2);
   else if (kind === 'banner') c = SigRender.renderBanner(A, 2);
   else if (kind === 'logo') c = SigRender.renderLogo(A, 2);
   else c = SigRender.renderIcon(A, kind.split('-')[1], 3);

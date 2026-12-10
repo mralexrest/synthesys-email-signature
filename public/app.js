@@ -7,6 +7,9 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   var DOMAINS = ['synthesyshealth.com', 'lifelinesneuro.com', 'anseeg.com', 'neurovativediagnostics.com'];
   var phoneNational = '';
   var phoneE164 = '';
+  var brand = 'synthesys';
+  // HTML signature export stays implemented but hidden. Set true to show Copy HTML, Copy signature, and the HTML preview.
+  var SHOW_HTML_EXPORT = false;
   var status = $('status'), timer;
   var ASSET_ORIGIN = location.origin; // absolute URLs are required by email clients
 
@@ -94,7 +97,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     return local + '@' + els.domain.value;
   }
   function fields() {
-    return { name: els.name.value, credentials: els.credentials.value, title: els.title.value, email: emailAddress(), phone: phoneNational ? els.phone.value : '', tel: phoneNational ? phoneE164 : '' };
+    return { name: els.name.value, credentials: els.credentials.value, title: els.title.value, email: emailAddress(), phone: phoneNational ? els.phone.value : '', tel: phoneNational ? phoneE164 : '', brand: brand };
   }
   function rememberPhone(result) {
     if (result.country !== els.country.value) {
@@ -124,7 +127,12 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 
   function buildHtml(f, origin) {
     var name = R.clean(f.name) || 'First Last', credentials = R.clean(f.credentials), title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone);
+    var kind = f.brand || 'synthesys';
     var u = function (p) { return origin + '/assets/' + p; };
+    var logo = kind === 'lifelines' ? { src: 'lifelines-logo.png', w: 157, h: 96, alt: 'Lifelines Neuro and Synthesys Brain Health' }
+      : kind === 'neurovative' ? { src: 'neurovative-logo.png', w: 153, h: 90, alt: 'Neurovative Diagnostics and Synthesys Brain Health' }
+      : { src: 'signature-logo.png', w: 158, h: 116, alt: 'Synthesys Brain Health' };
+    var banner = kind === 'lifelines' ? 'signature-banner-lifelines.png' : 'signature-banner.png';
     function row(icon, alt, inner) {
       return '<tr><td width="16" valign="middle" style="padding:0 12px 0 0;width:16px;height:24px;"><img src="' + u(icon) + '" width="16" height="16" alt="' + alt + '" style="display:block;border:0;width:16px;height:16px;"></td>' +
         '<td valign="middle" style="padding:0;height:24px;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:14px;line-height:20px;color:#1A1A1A;">' + inner + '</td></tr>';
@@ -141,7 +149,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
       '<tr><td style="padding:0;">\n' +
       '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;"><tr>\n' +
-      '<td width="188" valign="middle" align="center" style="width:188px;padding:12px 0 12px 0;"><a href="https://synthesyshealth.com"><img src="' + u('signature-logo.png') + '" width="158" height="116" alt="Synthesys Brain Health" style="display:block;border:0;width:158px;height:116px;margin:0 auto;"></a></td>\n' +
+      '<td width="188" valign="middle" align="center" style="width:188px;padding:12px 0 12px 0;"><a href="https://synthesyshealth.com"><img src="' + u(logo.src) + '" width="' + logo.w + '" height="' + logo.h + '" alt="' + logo.alt + '" style="display:block;border:0;width:' + logo.w + 'px;height:' + logo.h + 'px;margin:0 auto;"></a></td>\n' +
       '<td width="2" style="width:2px;font-size:0;line-height:0;border-left:2px solid #7EC2F3;">&nbsp;</td>\n' +
       '<td valign="middle" style="padding:6px 0 6px 20px;">\n' +
       '<div class="sig-name" style="' + nameStyle + '">' + msoWrap(esc(name), MSO_FACE_NAME) + '</div>\n' +
@@ -150,15 +158,16 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       '<table cellpadding="0" cellspacing="0" border="0">' + rows + '</table>\n' +
       '</td></tr></table>\n' +
       '</td></tr>\n' +
-      '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="https://synthesyshealth.com"><img src="' + u('signature-banner.png') + '" width="550" height="88" alt="Synthesys \u2013 Scalable EEG Solutions Built Around You. Hardware, Software, Monitoring, Education, Support. Services provided by Neurovative &amp; ANS | Equipment manufactured by Lifelines Neuro" style="display:block;border:0;width:550px;height:88px;"></a></td></tr>\n' +
+      '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="https://synthesyshealth.com"><img src="' + u(banner) + '" width="550" height="88" alt="Synthesys \u2013 Scalable EEG Solutions Built Around You. ' + esc(R.bandTagline(kind)) + '. Services provided by Neurovative &amp; ANS | Equipment manufactured by Lifelines Neuro" style="display:block;border:0;width:550px;height:88px;"></a></td></tr>\n' +
       '</table>';
   }
 
   function slug(s) { return R.clean(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'signature'; }
+  function fileBrand(b) { return b === 'lifelines' || b === 'neurovative' ? b : 'synthesys'; }
 
   function update() {
     var f = fields();
-    var show = { name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title), email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone) };
+    var show = { name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title), email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone), brand: f.brand };
     if (A) R.renderSignature(A, show, 2, $('cv'));
     $('htmlprev').innerHTML = buildHtml(f, ASSET_ORIGIN);
     var ok = !!(A && valid());
@@ -179,7 +188,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   $('dl').onclick = function () {
     var c = R.renderSignature(A, fields(), 2);
     c.toBlob(function (b) {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'synthesys-signature-' + slug(els.name.value) + '.png';
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = slug(els.name.value) + '-' + fileBrand(brand) + '-signature.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
       say('PNG downloaded (1100 \u00D7 550 px; insert at ~550 px wide).');
     }, 'image/png');
@@ -252,7 +261,23 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     update();
   }
 
+  function applyExportMode() {
+    var nodes = document.querySelectorAll('[data-html-export]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (SHOW_HTML_EXPORT) nodes[i].removeAttribute('hidden');
+      else nodes[i].setAttribute('hidden', '');
+    }
+  }
+  function selectBrand(next) {
+    brand = next;
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', tabs[i].getAttribute('data-brand') === brand ? 'true' : 'false');
+    update();
+  }
   fillCountries();
+  applyExportMode();
+  var tabs = document.querySelectorAll('.tab');
+  for (var ti = 0; ti < tabs.length; ti++) tabs[ti].addEventListener('click', function () { selectBrand(this.getAttribute('data-brand')); });
   els.name.addEventListener('input', update);
   els.credentials.addEventListener('input', update);
   els.title.addEventListener('input', update);

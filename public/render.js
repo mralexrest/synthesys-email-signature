@@ -23,14 +23,17 @@
     return imgCache[name];
   }
   function loadFonts() {
-    var specs = ['400 20px "Josefin Sans"', '400 20px Urbanist', '600 20px Urbanist', '700 20px Urbanist'];
+    var specs = ['400 20px "Josefin Sans"', '400 20px Urbanist', '600 20px Urbanist', '700 20px Urbanist', 'italic 700 20px Urbanist'];
     return Promise.all(specs.map(function (s) { return document.fonts.load(s, 'Aa'); }));
   }
   function assets() {
     return Promise.all([
       loadFonts(), loadImg('logo-navy.svg'), loadImg('icon-phone.svg'),
-      loadImg('icon-globe.svg'), loadImg('icon-mail-glyph.svg')
-    ]).then(function (r) { return { logo: r[1], phone: r[2], globe: r[3], mail: r[4] }; });
+      loadImg('icon-globe.svg'), loadImg('icon-mail-glyph.svg'),
+      loadImg('lifelines-logo.png'), loadImg('neurovative-logo.png')
+    ]).then(function (r) {
+      return { logo: r[1], phone: r[2], globe: r[3], mail: r[4], lifelines: r[5], neurovative: r[6] };
+    });
   }
 
   function setFont(ctx, weight, size, family) {
@@ -76,11 +79,17 @@
     ctx.restore();
   }
 
-  function drawBand(ctx) {
+  function bandTagline(brand) {
+    return brand === 'lifelines'
+      ? 'Hardware \u00B7 Software \u00B7 Monitoring \u00B7 Education \u00B7 Clinical Trial Support'
+      : 'Hardware \u00B7 Software \u00B7 Monitoring \u00B7 Education \u00B7 Support';
+  }
+  function drawBand(ctx, brand) {
     ctx.fillStyle = C.navy; ctx.fillRect(0, 0, W, BAND_H);
     drawPattern(ctx);
     drawText(ctx, 'Scalable EEG Solutions Built Around You', 277, 22.5, { size: 17.5, weight: 650, family: 'Urbanist', color: C.sky, center: true, spacing: 0 });
-    drawText(ctx, 'Hardware \u00B7 Software \u00B7 Monitoring \u00B7 Education \u00B7 Support', 277.5, 41.2, { size: 13.1, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true });
+    var tag = bandTagline(brand);
+    drawText(ctx, tag, 277.5, 41.2, { size: 13.1, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true, maxW: brand === 'lifelines' ? 510 : 1e9 });
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2; rr(ctx, 14.6, 52.6, 526.8, 23.4, 11.7); ctx.stroke();
     drawText(ctx, 'Services provided by Neurovative & ANS   |   Equipment manufactured by Lifelines Neuro', 277.5, 68.2, { size: 13.3, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true, maxW: 505 });
   }
@@ -95,10 +104,22 @@
 
   function clean(v) { return (v || '').replace(/\s+/g, ' ').trim(); }
 
+  // Co-brand lockups are measured from the 2500x1250 references (scale 2500/550).
+  var COBRAND = {
+    lifelines: { key: 'lifelines', x: 18.1, y: 39.1, w: 160.8, h: 160.8 * 210 / 342, divX: 196 },
+    neurovative: { key: 'neurovative', x: 21.3, y: 48.2, w: 152.5, h: 152.5 * 395 / 672, divX: 194.5 }
+  };
   function drawTop(ctx, A, f) {
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, BAND_Y);
-    var lw = 186, lh = lw * 1350 / 1817.3; ctx.drawImage(A.logo, 3.8, 24.6, lw, lh);
-    ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, 168);
+    var brand = (f && f.brand) || 'synthesys';
+    var cobrand = COBRAND[brand];
+    if (cobrand && A[cobrand.key]) {
+      ctx.drawImage(A[cobrand.key], cobrand.x, cobrand.y, cobrand.w, cobrand.h);
+      ctx.fillStyle = C.sky; ctx.fillRect(cobrand.divX, 21, 1.4, 166);
+    } else {
+      var lw = 186, lh = lw * 1350 / 1817.3; ctx.drawImage(A.logo, 3.8, 24.6, lw, lh);
+      ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, 168);
+    }
     var name = clean(f.name).toUpperCase(), creds = clean(f.credentials).toUpperCase(), title = clean(f.title).toUpperCase();
     var nameY = 46.5, credsY = 0, titleY = 0, contactBase;
     // Name + title, with no credentials, keeps the original baselines.
@@ -133,7 +154,7 @@
     var ctx = canvas.getContext('2d'); ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingQuality = 'high';
     drawTop(ctx, A, fields);
-    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx); ctx.restore();
+    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx, fields && fields.brand); ctx.restore();
     return canvas;
   }
   function renderBanner(A, scale) {
@@ -154,6 +175,6 @@
     return c;
   }
 
-  window.SigRender = { C: C, W: W, H: H, BAND_H: BAND_H, DEFAULT_TITLE: DEFAULT_TITLE, assets: assets,
-    renderSignature: renderSignature, renderBanner: renderBanner, renderLogo: renderLogo, renderIcon: renderIcon, clean: clean };
+  window.SigRender = { C: C, W: W, H: H, BAND_Y: BAND_Y, BAND_H: BAND_H, DEFAULT_TITLE: DEFAULT_TITLE, assets: assets,
+    renderSignature: renderSignature, renderBanner: renderBanner, renderLogo: renderLogo, renderIcon: renderIcon, clean: clean, bandTagline: bandTagline };
 })();

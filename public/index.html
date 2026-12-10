@@ -12,6 +12,11 @@
 <header class="top"><div class="wrap"><img src="assets/logo-white.svg" alt="Synthesys Brain Health" height="34"><span>Email Signature Generator</span></div></header>
 <main class="wrap grid">
   <section class="card">
+    <div class="tabs" role="tablist" aria-label="Signature type">
+      <button type="button" class="tab" data-brand="synthesys" aria-selected="true">Synthesys</button>
+      <button type="button" class="tab" data-brand="lifelines" aria-selected="false">Lifelines co-brand</button>
+      <button type="button" class="tab" data-brand="neurovative" aria-selected="false">Neurovative co-brand</button>
+    </div>
     <h1>Your details</h1>
     <form id="f" autocomplete="off" onsubmit="return false">
       <label>Full name<input id="name" type="text" placeholder="First Last" maxlength="60" autocomplete="name"></label>
@@ -27,14 +32,14 @@
       </label>
       <label>Phone<select id="phoneCountry" aria-label="Phone country"></select><input id="phone" type="tel" placeholder="(555) 123 4567" maxlength="30" autocomplete="tel"></label>
     </form>
-    <p class="hint">Everything else (logo, tagline band, website) is fixed. The preview updates as you type; nothing you enter is sent or stored anywhere.</p>
+    <p class="hint">The website line is fixed. The logo stack and band tagline follow the selected signature. The preview updates as you type; nothing you enter is sent or stored anywhere.</p>
     <div class="btns">
-      <button id="dl" class="primary" disabled>Download PNG (2x)</button>
-      <button id="copyHtml" disabled>Copy HTML</button>
-      <button id="copySig" disabled>Copy signature</button>
+      <button id="dl" class="primary" disabled>Download PNG</button>
+      <button id="copyHtml" data-html-export hidden disabled>Copy HTML</button>
+      <button id="copySig" data-html-export hidden disabled>Copy signature</button>
     </div>
     <p id="status" role="status" aria-live="polite"></p>
-    <details class="how" open>
+    <details class="how" data-html-export hidden open>
       <summary>How to add it to Outlook</summary>
       <p><b>Recommended: HTML version</b> (clickable email, phone and website). Click <b>Copy signature</b>, then:</p>
       <ul>
@@ -49,8 +54,10 @@
   <section class="card preview">
     <h2>Image preview <span>(PNG, 1100&times;550 px, shown at 550 px)</span></h2>
     <div class="frame"><canvas id="cv" width="1100" height="550" style="width:550px;max-width:100%;height:auto"></canvas></div>
-    <h2>HTML preview <span>(Outlook-friendly, clickable links)</span></h2>
-    <div class="frame"><div id="htmlprev"></div></div>
+    <div data-html-export hidden>
+      <h2>HTML preview <span>(Outlook-friendly, clickable links)</span></h2>
+      <div class="frame"><div id="htmlprev"></div></div>
+    </div>
   </section>
 </main>
 <script src="render.js"></script>
