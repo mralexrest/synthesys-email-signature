@@ -132,7 +132,8 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     var logo = kind === 'lifelines' ? { src: 'lifelines-logo.png', w: 157, h: 96, alt: 'Lifelines Neuro and Synthesys Brain Health' }
       : kind === 'neurovative' ? { src: 'neurovative-logo.png', w: 153, h: 90, alt: 'Neurovative Diagnostics and Synthesys Brain Health' }
       : { src: 'signature-logo.png', w: 158, h: 116, alt: 'Synthesys Brain Health' };
-    var banner = kind === 'lifelines' ? 'signature-banner-lifelines.png' : 'signature-banner.png';
+    var bannerName = kind === 'lifelines' ? 'band-lifelines.png' : kind === 'neurovative' ? 'band-neurovative.png' : 'band-synthesys.png';
+    var bannerSrc = 'https://synthesys-email-signature.vercel.app/assets/' + bannerName;
     function row(icon, alt, inner) {
       return '<tr><td width="16" valign="middle" style="padding:0 12px 0 0;width:16px;height:24px;"><img src="' + u(icon) + '" width="16" height="16" alt="' + alt + '" style="display:block;border:0;width:16px;height:16px;"></td>' +
         '<td valign="middle" style="padding:0;height:24px;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:14px;line-height:20px;color:#1A1A1A;">' + inner + '</td></tr>';
@@ -144,7 +145,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">' + msoWrap('synthesyshealth.com', MSO_FACE_SANS) + '</a>');
     var nameStyle = 'font-family:' + FONT_NAME + ';mso-font-alt:' + MSO_ALT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;' + (credentials || title ? '' : 'padding-bottom:10px;');
     var credsStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:11px;line-height:14px;letter-spacing:2px;font-weight:bold;font-style:italic;text-transform:uppercase;color:#242424;padding:' + (title ? '6px 0 2px 0' : '6px 0 12px 0') + ';';
-    var titleStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;color:#242424;padding:' + (credentials ? '2px 0 12px 0' : '8px 0 14px 0') + ';';
+    var titleStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:700;text-transform:uppercase;color:#242424;padding:' + (credentials ? '2px 0 12px 0' : '8px 0 14px 0') + ';';
     return MSO_STYLE + '\n' +
       '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
       '<tr><td style="padding:0;">\n' +
@@ -158,7 +159,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       '<table cellpadding="0" cellspacing="0" border="0">' + rows + '</table>\n' +
       '</td></tr></table>\n' +
       '</td></tr>\n' +
-      '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="https://synthesyshealth.com"><img src="' + u(banner) + '" width="550" height="88" alt="Synthesys \u2013 Scalable EEG Solutions Built Around You. ' + esc(R.bandTagline(kind)) + '. Services provided by Neurovative &amp; ANS | Equipment manufactured by Lifelines Neuro" style="display:block;border:0;width:550px;height:88px;"></a></td></tr>\n' +
+      '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="https://synthesyshealth.com"><img src="' + bannerSrc + '" width="550" height="88" alt="' + esc('Scalable EEG Solutions Built Around You. ' + R.bandTagline(kind) + '. Services provided by Neurovative & ANS | Equipment manufactured by Lifelines Neuro') + '" style="display:block;border:0;width:550px;height:88px;"></a></td></tr>\n' +
       '</table>';
   }
 
