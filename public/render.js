@@ -5,7 +5,10 @@
     navy: '#00002E', royal: '#2464DF', sky: '#7EC2F3', lightGray: '#E6F1FD',
     cloud: '#F8F9FC', lime: '#D7DF23', ink: '#1A1A1A', title: '#242424'
   };
-  var W = 550, H = 275, BAND_Y = 187, BAND_H = H - BAND_Y;
+  var W = 550, H = 275;
+  // Canva page is 2500x1250 at 600 dpi. Solid navy starts on row 852;
+  // 187.5 keeps the 2x canvas edge on a whole pixel (no white seam).
+  var BAND_Y = 187.5, BAND_H = H - BAND_Y;
   var DEFAULT_TITLE = 'Global Product Manager, EEG';
   var BASE = (document.currentScript && document.currentScript.src)
     ? document.currentScript.src.replace(/[^\/]*$/, '') : '/';
@@ -30,9 +33,11 @@
     return Promise.all([
       loadFonts(), loadImg('logo-navy.svg'), loadImg('icon-phone.svg'),
       loadImg('icon-globe.svg'), loadImg('icon-mail-glyph.svg'),
-      loadImg('lifelines-logo.png'), loadImg('neurovative-logo.png')
+      loadImg('lifelines-logo.png'), loadImg('neurovative-logo.png'),
+      loadImg('band-synthesys.png'), loadImg('band-lifelines.png'), loadImg('band-neurovative.png')
     ]).then(function (r) {
-      return { logo: r[1], phone: r[2], globe: r[3], mail: r[4], lifelines: r[5], neurovative: r[6] };
+      return { logo: r[1], phone: r[2], globe: r[3], mail: r[4], lifelines: r[5], neurovative: r[6],
+        bandSynthesys: r[7], bandLifelines: r[8], bandNeurovative: r[9] };
     });
   }
 
@@ -57,41 +62,23 @@
     return w;
   }
 
-  function rr(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-
-  // Decorative dot grid for the navy band (band-local coordinates)
-  function drawPattern(ctx) {
-    var rows = [6, 18, 30, 42, 54, 66, 78];
-    var prof = [3.1, 1.6, 1.0, 1.6, 2.4, 1.2, 0.9, 1.2, 1.6, 1.0]; // radii along a 40px period (step 4)
-    ctx.save();
-    for (var r = 0; r < rows.length; r++) {
-      var off = (r % 2) * 20;
-      for (var x = -8; x < W + 8; x += 4) {
-        var idx = Math.floor(((x + off) % 40 + 40) % 40 / 4);
-        var rad = prof[idx] * (r === 3 ? 1.25 : 1);
-        ctx.globalAlpha = 0.27; ctx.fillStyle = (idx === 0 ? C.sky : C.royal);
-        ctx.beginPath(); ctx.arc(x, rows[r], rad, 0, 6.2832); ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
-
   function bandTagline(brand) {
     return brand === 'lifelines'
       ? 'Hardware \u00B7 Software \u00B7 Monitoring \u00B7 Education \u00B7 Clinical Trial Support'
       : 'Hardware \u00B7 Software \u00B7 Monitoring \u00B7 Education \u00B7 Support';
   }
-  function drawBand(ctx, brand) {
-    ctx.fillStyle = C.navy; ctx.fillRect(0, 0, W, BAND_H);
-    drawPattern(ctx);
-    drawText(ctx, 'Scalable EEG Solutions Built Around You', 277, 22.5, { size: 17.5, weight: 650, family: 'Urbanist', color: C.sky, center: true, spacing: 0 });
-    var tag = bandTagline(brand);
-    drawText(ctx, tag, 277.5, 41.2, { size: 13.1, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true, maxW: brand === 'lifelines' ? 510 : 1e9 });
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2; rr(ctx, 14.6, 52.6, 526.8, 23.4, 11.7); ctx.stroke();
-    drawText(ctx, 'Services provided by Neurovative & ANS   |   Equipment manufactured by Lifelines Neuro', 277.5, 68.2, { size: 13.3, weight: 400, family: 'Urbanist', color: '#FFFFFF', center: true, maxW: 505 });
+  function bandImage(A, brand) {
+    if (!A) return null;
+    if (brand === 'lifelines') return A.bandLifelines;
+    if (brand === 'neurovative') return A.bandNeurovative;
+    return A.bandSynthesys;
+  }
+  function drawBand(ctx, brand, A) {
+    var img = bandImage(A, brand);
+    if (!img) return;
+    ctx.fillStyle = C.navy;
+    ctx.fillRect(0, 0, W, BAND_H);
+    ctx.drawImage(img, 0, 0, W, BAND_H);
   }
 
   function drawIcon(ctx, A, kind, cx, cy) {
@@ -115,10 +102,10 @@
     var cobrand = COBRAND[brand];
     if (cobrand && A[cobrand.key]) {
       ctx.drawImage(A[cobrand.key], cobrand.x, cobrand.y, cobrand.w, cobrand.h);
-      ctx.fillStyle = C.sky; ctx.fillRect(cobrand.divX, 21, 1.4, 166);
+      ctx.fillStyle = C.sky; ctx.fillRect(cobrand.divX, 21, 1.4, BAND_Y - 21);
     } else {
       var lw = 186, lh = lw * 1350 / 1817.3; ctx.drawImage(A.logo, 3.8, 24.6, lw, lh);
-      ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, 168);
+      ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, BAND_Y - 22);
     }
     var name = clean(f.name).toUpperCase(), creds = clean(f.credentials).toUpperCase(), title = clean(f.title).toUpperCase();
     var nameY = 46.5, credsY = 0, titleY = 0, contactBase;
@@ -134,7 +121,7 @@
     }
     if (name) drawText(ctx, name, 212, nameY, { size: 22.6, weight: 400, family: '"Josefin Sans"', color: C.royal, spacing: 0.6, maxW: 328 });
     if (creds) drawText(ctx, creds, 211.5, credsY, { size: 11, weight: 'italic 700', family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
-    if (title) drawText(ctx, title, 211.5, titleY, { size: 12, weight: 800, family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
+    if (title) drawText(ctx, title, 211.5, titleY, { size: 12, weight: '700', family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
     var rows = [];
     if (clean(f.phone)) rows.push(['phone', clean(f.phone)]);
     if (clean(f.email)) rows.push(['mail', clean(f.email)]);
@@ -154,12 +141,12 @@
     var ctx = canvas.getContext('2d'); ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingQuality = 'high';
     drawTop(ctx, A, fields);
-    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx, fields && fields.brand); ctx.restore();
+    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx, fields && fields.brand, A); ctx.restore();
     return canvas;
   }
   function renderBanner(A, scale) {
     scale = scale || 2; var c = makeCanvas(W * scale, BAND_H * scale); var ctx = c.getContext('2d');
-    ctx.setTransform(scale, 0, 0, scale, 0, 0); drawBand(ctx); return c;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0); drawBand(ctx, 'synthesys', A); return c;
   }
   function renderLogo(A, scale) {
     scale = scale || 2; var lw = 186, lh = Math.round(lw * 1350 / 1817.3);
