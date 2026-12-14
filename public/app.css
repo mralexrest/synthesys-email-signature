@@ -16,13 +16,18 @@ label { display:block; font-weight:600; font-size:14px; margin-bottom:12px; }
 input, select { display:block; width:100%; margin-top:4px; padding:10px 12px; border:1px solid #c5d3ea; border-radius:8px; font: inherit; font-weight:400; color: var(--navy); background:#fff; }
 input:focus, select:focus { outline: 2px solid var(--royal); outline-offset:1px; border-color: var(--royal); }
 .domain { display:flex; align-items:center; gap:8px; margin-top:8px; }
+.phone-controls { display:flex; gap:8px; }
+.phone-controls select { width:auto; }
+.phone-controls .phone-label { flex:0 0 118px; }
+.phone-controls .phone-country { flex:1; min-width:0; }
 .domain .at { font-weight:700; }
 .domain select { margin-top:0; flex:1; width:auto; }
 .hint, .small { font-size:13px; color:#55557a; }
 .btns { display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0 4px; }
 button { font: inherit; font-weight:700; font-size:14px; padding:10px 14px; border-radius:8px; border:1px solid var(--royal); background:#fff; color: var(--royal); cursor:pointer; }
 button.primary { background: var(--royal); color:#fff; } button:disabled { opacity:.45; cursor:not-allowed; }
-#dl { width:100%; padding:12px 16px; font-size:16px; }
+#dl, #dl2x { width:100%; }
+#dl { padding:12px 16px; font-size:16px; }
 button:not(:disabled):hover { filter: brightness(.95); }
 #status { min-height: 1.4em; font-size: 14px; font-weight:600; color:#1a7a3a; margin:6px 0; } #status.err { color:#b3261e; }
 details.how { margin-top: 12px; border-top:1px solid var(--gray); padding-top:10px; font-size:14px; } details.how summary { cursor:pointer; font-weight:700; }
