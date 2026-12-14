@@ -1,5 +1,6 @@
-/* Synthesys signature renderer (canvas). All coordinates are in "design px"
-   (a 550 x 275 signature); the scale factor (default 2) multiplies everything. */
+/* Synthesys signature renderer (canvas). Coordinates are design px on a
+   550 x 275 signature. scale 1 draws that size natively; scale 2 is the
+   optional high-DPI export. */
 (function () {
   var C = {
     navy: '#00002E', royal: '#2464DF', sky: '#7EC2F3', lightGray: '#E6F1FD',
@@ -73,16 +74,50 @@
     if (brand === 'neurovative') return A.bandNeurovative;
     return A.bandSynthesys;
   }
-  function drawBand(ctx, brand, A) {
+  var resampleCache = {};
+  function resampled(img, tw, th) {
+    var key = (img.src || '') + '@' + tw + 'x' + th;
+    if (resampleCache[key]) return resampleCache[key];
+    var src = img;
+    var cw = img.naturalWidth || img.width;
+    var ch = img.naturalHeight || img.height;
+    while (cw > tw * 2 && ch > th * 2) {
+      var nw = Math.max(tw, Math.round(cw / 2));
+      var nh = Math.max(th, Math.round(ch / 2));
+      var step = document.createElement('canvas');
+      step.width = nw; step.height = nh;
+      var sctx = step.getContext('2d');
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(src, 0, 0, nw, nh);
+      src = step; cw = nw; ch = nh;
+    }
+    var out = document.createElement('canvas');
+    out.width = tw; out.height = th;
+    var octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(src, 0, 0, tw, th);
+    resampleCache[key] = out;
+    return out;
+  }
+  function drawBitmap(ctx, img, x, y, w, h, scale) {
+    if (!img) return;
+    var tw = Math.max(1, Math.round(w * scale));
+    var th = Math.max(1, Math.round(h * scale));
+    if (/\.svg(\?|$)/i.test(img.src || '')) { ctx.drawImage(img, x, y, w, h); return; }
+    ctx.drawImage(resampled(img, tw, th), x, y, w, h);
+  }
+  function drawBand(ctx, brand, A, scale) {
     var img = bandImage(A, brand);
     if (!img) return;
     ctx.fillStyle = C.navy;
     ctx.fillRect(0, 0, W, BAND_H);
-    ctx.drawImage(img, 0, 0, W, BAND_H);
+    drawBitmap(ctx, img, 0, 0, W, BAND_H, scale || 1);
   }
 
-  function drawIcon(ctx, A, kind, cx, cy) {
-    var d = 16.5, x = cx - d / 2, y = cy - d / 2;
+  function drawIcon(ctx, A, kind, cx, cy, d) {
+    d = d || 16.5; var x = cx - d / 2, y = cy - d / 2;
     if (kind === 'phone') { ctx.drawImage(A.phone, x, y, d, d); return; }
     if (kind === 'globe') { ctx.drawImage(A.globe, x, y, d, d); return; }
     ctx.fillStyle = C.royal; ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, 6.2832); ctx.fill();
@@ -96,15 +131,30 @@
     lifelines: { key: 'lifelines', x: 18.1, y: 39.1, w: 160.8, h: 160.8 * 210 / 342, divX: 196 },
     neurovative: { key: 'neurovative', x: 21.3, y: 48.2, w: 152.5, h: 152.5 * 395 / 672, divX: 194.5 }
   };
-  function drawTop(ctx, A, f) {
+  function contactRows(f) {
+    var rows = [];
+    function addPhone(phone, label) {
+      var number = clean(phone);
+      if (!number) return;
+      rows.push({ kind: 'phone', number: number, label: clean(label) });
+    }
+    addPhone(f.phone, f.phoneLabel);
+    addPhone(f.phone2, f.phone2Label);
+    if (clean(f.email)) rows.push({ kind: 'mail', number: clean(f.email), label: '' });
+    rows.push({ kind: 'globe', number: 'synthesyshealth.com', label: '' });
+    return rows;
+  }
+  function drawTop(ctx, A, f, scale) {
+    scale = scale || 1;
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, BAND_Y);
     var brand = (f && f.brand) || 'synthesys';
     var cobrand = COBRAND[brand];
     if (cobrand && A[cobrand.key]) {
-      ctx.drawImage(A[cobrand.key], cobrand.x, cobrand.y, cobrand.w, cobrand.h);
+      drawBitmap(ctx, A[cobrand.key], cobrand.x, cobrand.y, cobrand.w, cobrand.h, scale);
       ctx.fillStyle = C.sky; ctx.fillRect(cobrand.divX, 21, 1.4, BAND_Y - 21);
     } else {
-      var lw = 186, lh = lw * 1350 / 1817.3; ctx.drawImage(A.logo, 3.8, 24.6, lw, lh);
+      var lw = 186, lh = lw * 1350 / 1817.3;
+      drawBitmap(ctx, A.logo, 3.8, 24.6, lw, lh, scale);
       ctx.fillStyle = C.sky; ctx.fillRect(189, 22, 2, BAND_Y - 22);
     }
     var name = clean(f.name).toUpperCase(), creds = clean(f.credentials).toUpperCase(), title = clean(f.title).toUpperCase();
@@ -122,31 +172,39 @@
     if (name) drawText(ctx, name, 212, nameY, { size: 22.6, weight: 400, family: '"Josefin Sans"', color: C.royal, spacing: 0.6, maxW: 328 });
     if (creds) drawText(ctx, creds, 211.5, credsY, { size: 11, weight: 'italic 700', family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
     if (title) drawText(ctx, title, 211.5, titleY, { size: 12, weight: '700', family: 'Urbanist', color: C.title, spacing: 2.05, maxW: 328 });
-    var rows = [];
-    if (clean(f.phone)) rows.push(['phone', clean(f.phone)]);
-    if (clean(f.email)) rows.push(['mail', clean(f.email)]);
-    rows.push(['globe', 'synthesyshealth.com']);
-    var icon0 = contactBase - 3.8;
+    var rows = contactRows(f);
+    var anchor = title ? titleY : creds ? credsY : nameY;
+    var first = (!creds && title && rows.length <= 3) ? 105 : anchor + (title || creds ? 24 : 28);
+    var pitch = rows.length >= 4 ? 20 : 22;
+    var maxLast = BAND_Y - 14;
+    if (rows.length > 1 && first + (rows.length - 1) * pitch > maxLast) pitch = (maxLast - first) / (rows.length - 1);
+    var iconD = pitch < 20 ? 14 : 16.5;
     rows.forEach(function (r, i) {
-      drawIcon(ctx, A, r[0], 223, icon0 + i * 22.7);
-      drawText(ctx, r[1], 244.5, contactBase + i * 24, { size: 13.7, weight: 400, family: 'Urbanist', color: C.ink, maxW: 295 });
+      var base = first + i * pitch;
+      drawIcon(ctx, A, r.kind, 223, base - 4, iconD);
+      var x = 244.5;
+      if (r.label) {
+        var lw = drawText(ctx, r.label, x, base, { size: 11, weight: 400, family: 'Urbanist', color: C.ink, maxW: 90 });
+        x += lw + 7;
+      }
+      drawText(ctx, r.number, x, base, { size: 13.7, weight: 400, family: 'Urbanist', color: C.ink, maxW: Math.max(80, 540 - x) });
     });
   }
 
   function makeCanvas(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
 
   function renderSignature(A, fields, scale, canvas) {
-    scale = scale || 2; canvas = canvas || makeCanvas(W * scale, H * scale);
-    canvas.width = W * scale; canvas.height = H * scale;
+    scale = scale || 1; canvas = canvas || makeCanvas(W * scale, H * scale);
+    canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
     var ctx = canvas.getContext('2d'); ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.imageSmoothingQuality = 'high';
-    drawTop(ctx, A, fields);
-    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx, fields && fields.brand, A); ctx.restore();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    drawTop(ctx, A, fields, scale);
+    ctx.save(); ctx.translate(0, BAND_Y); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); drawBand(ctx, fields && fields.brand, A, scale); ctx.restore();
     return canvas;
   }
   function renderBanner(A, scale) {
     scale = scale || 2; var c = makeCanvas(W * scale, BAND_H * scale); var ctx = c.getContext('2d');
-    ctx.setTransform(scale, 0, 0, scale, 0, 0); drawBand(ctx, 'synthesys', A); return c;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.imageSmoothingQuality = 'high'; drawBand(ctx, 'synthesys', A, scale); return c;
   }
   function renderLogo(A, scale) {
     scale = scale || 2; var lw = 186, lh = Math.round(lw * 1350 / 1817.3);

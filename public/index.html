@@ -30,11 +30,25 @@
           <option value="neurovativediagnostics.com">neurovativediagnostics.com</option>
         </select></span>
       </label>
-      <label>Phone<select id="phoneCountry" aria-label="Phone country"></select><input id="phone" type="tel" placeholder="(555) 123 4567" maxlength="30" autocomplete="tel"></label>
+      <label>Phone
+        <span class="phone-controls">
+          <select id="phoneLabel" class="phone-label" aria-label="Phone label"><option value="">No label</option><option>Mobile</option><option>Office</option><option>Support</option><option>Secondary</option><option>Direct</option></select>
+          <select id="phoneCountry" class="phone-country" aria-label="Phone country"></select>
+        </span>
+        <input id="phone" type="tel" placeholder="(555) 123 4567" maxlength="30" autocomplete="tel">
+      </label>
+      <label>Second phone
+        <span class="phone-controls">
+          <select id="phone2Label" class="phone-label" aria-label="Second phone label"><option value="">No label</option><option>Mobile</option><option>Office</option><option>Support</option><option>Secondary</option><option>Direct</option></select>
+          <select id="phone2Country" class="phone-country" aria-label="Second phone country"></select>
+        </span>
+        <input id="phone2" type="tel" placeholder="(555) 123 4567" maxlength="30" autocomplete="tel">
+      </label>
     </form>
     <p class="hint">The website line is fixed. The logo stack and band tagline follow the selected signature. The preview updates as you type; nothing you enter is sent or stored anywhere.</p>
     <div class="btns">
       <button id="dl" class="primary" disabled>Download PNG</button>
+      <button id="dl2x" disabled>Download PNG (2x)</button>
       <button id="copyHtml" data-html-export hidden disabled>Copy HTML</button>
       <button id="copySig" data-html-export hidden disabled>Copy signature</button>
     </div>
@@ -52,8 +66,8 @@
     </details>
   </section>
   <section class="card preview">
-    <h2>Image preview <span>(PNG, 1100&times;550 px, shown at 550 px)</span></h2>
-    <div class="frame"><canvas id="cv" width="1100" height="550" style="width:550px;max-width:100%;height:auto"></canvas></div>
+    <h2>Image preview <span>(PNG, 550&times;275 px)</span></h2>
+    <div class="frame"><canvas id="cv" width="550" height="275" style="width:550px;max-width:100%;height:auto"></canvas></div>
     <div data-html-export hidden>
       <h2>HTML preview <span>(Outlook-friendly, clickable links)</span></h2>
       <div class="frame"><div id="htmlprev"></div></div>

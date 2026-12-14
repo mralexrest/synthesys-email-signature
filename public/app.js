@@ -3,10 +3,12 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 (function () {
   var R = window.SigRender, A = null;
   var $ = function (id) { return document.getElementById(id); };
-  var els = { name: $('name'), credentials: $('credentials'), title: $('title'), email: $('email'), domain: $('emailDomain'), phone: $('phone'), country: $('phoneCountry') };
+  var els = { name: $('name'), credentials: $('credentials'), title: $('title'), email: $('email'), domain: $('emailDomain'), phone: $('phone'), country: $('phoneCountry'), phoneLabel: $('phoneLabel'), phone2: $('phone2'), country2: $('phone2Country'), phone2Label: $('phone2Label') };
   var DOMAINS = ['synthesyshealth.com', 'lifelinesneuro.com', 'anseeg.com', 'neurovativediagnostics.com'];
-  var phoneNational = '';
-  var phoneE164 = '';
+  var phoneState = {
+    phone: { national: '', e164: '' },
+    phone2: { national: '', e164: '' }
+  };
   var brand = 'synthesys';
   // HTML signature export stays implemented but hidden. Set true to show Copy HTML, Copy signature, and the HTML preview.
   var SHOW_HTML_EXPORT = false;
@@ -85,11 +87,16 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       items.push({ code: code, label: name + ' +' + calling });
     });
     items.sort(function (a, b) { return a.label.localeCompare(b.label, 'en'); });
-    els.country.innerHTML = items.map(function (item) {
+    var html = items.map(function (item) {
       return '<option value="' + item.code + '">' + item.label.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
     }).join('');
-    els.country.value = 'US';
+    [els.country, els.country2].forEach(function (sel) { sel.innerHTML = html; sel.value = 'US'; });
     els.phone.placeholder = phonePlaceholder('US');
+    els.phone2.placeholder = phonePlaceholder('US');
+  }
+  function phoneSlot(which) {
+    var second = which === 'phone2';
+    return { which: which, input: second ? els.phone2 : els.phone, country: second ? els.country2 : els.country, state: phoneState[which] };
   }
   function emailAddress() {
     var local = els.email.value.replace(/\s+/g, '');
@@ -97,16 +104,20 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     return local + '@' + els.domain.value;
   }
   function fields() {
-    return { name: els.name.value, credentials: els.credentials.value, title: els.title.value, email: emailAddress(), phone: phoneNational ? els.phone.value : '', tel: phoneNational ? phoneE164 : '', brand: brand };
+    return {
+      name: els.name.value, credentials: els.credentials.value, title: els.title.value, email: emailAddress(), brand: brand,
+      phone: phoneState.phone.national ? els.phone.value : '', tel: phoneState.phone.national ? phoneState.phone.e164 : '', phoneLabel: els.phoneLabel.value,
+      phone2: phoneState.phone2.national ? els.phone2.value : '', tel2: phoneState.phone2.national ? phoneState.phone2.e164 : '', phone2Label: els.phone2Label.value
+    };
   }
-  function rememberPhone(result) {
-    if (result.country !== els.country.value) {
-      els.country.value = result.country;
-      els.phone.placeholder = phonePlaceholder(result.country);
+  function rememberPhone(slot, result) {
+    if (result.country !== slot.country.value) {
+      slot.country.value = result.country;
+      slot.input.placeholder = phonePlaceholder(result.country);
     }
-    phoneNational = result.national;
-    phoneE164 = result.national ? result.e164 : '';
-    els.phone.value = result.display;
+    slot.state.national = result.national;
+    slot.state.e164 = result.national ? result.e164 : '';
+    slot.input.value = result.display;
   }
   function valid() { var f = fields(); return R.clean(f.name) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.clean(f.email)); }
   function say(msg, err) { status.textContent = msg; status.className = err ? 'err' : ''; clearTimeout(timer); if (msg) timer = setTimeout(function () { status.textContent = ''; }, 6000); }
@@ -126,7 +137,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   }
 
   function buildHtml(f, origin) {
-    var name = R.clean(f.name) || 'First Last', credentials = R.clean(f.credentials), title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone);
+    var name = R.clean(f.name) || 'First Last', credentials = R.clean(f.credentials), title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone), phone2 = R.clean(f.phone2);
     var kind = f.brand || 'synthesys';
     var u = function (p) { return origin + '/assets/' + p; };
     var logo = kind === 'lifelines' ? { src: 'lifelines-logo.png', w: 157, h: 96, alt: 'Lifelines Neuro and Synthesys Brain Health' }
@@ -139,8 +150,12 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
         '<td valign="middle" style="padding:0;height:24px;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:14px;line-height:20px;color:#1A1A1A;">' + inner + '</td></tr>';
     }
     var linkStyle = 'color:#1A1A1A;text-decoration:none;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';';
+    function phoneText(label, number) {
+      return (label ? '<span style="font-size:11px;">' + esc(label) + '</span>&nbsp;&nbsp;' : '') + esc(number);
+    }
     var rows = '';
-    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + msoWrap(esc(phone), MSO_FACE_SANS) + '</a>');
+    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + msoWrap(phoneText(R.clean(f.phoneLabel), phone), MSO_FACE_SANS) + '</a>');
+    if (phone2) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel2) + '" style="' + linkStyle + '">' + msoWrap(phoneText(R.clean(f.phone2Label), phone2), MSO_FACE_SANS) + '</a>');
     rows += row('icon-mail.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle + '">' + msoWrap(esc(email), MSO_FACE_SANS) + '</a>');
     rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">' + msoWrap('synthesyshealth.com', MSO_FACE_SANS) + '</a>');
     var nameStyle = 'font-family:' + FONT_NAME + ';mso-font-alt:' + MSO_ALT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;' + (credentials || title ? '' : 'padding-bottom:10px;');
@@ -168,11 +183,11 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 
   function update() {
     var f = fields();
-    var show = { name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title), email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone), brand: f.brand };
-    if (A) R.renderSignature(A, show, 2, $('cv'));
+    var show = { name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title), email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone), phoneLabel: R.clean(f.phoneLabel), phone2: R.clean(f.phone2), phone2Label: R.clean(f.phone2Label), brand: f.brand };
+    if (A) R.renderSignature(A, show, 1, $('cv'));
     $('htmlprev').innerHTML = buildHtml(f, ASSET_ORIGIN);
     var ok = !!(A && valid());
-    ['dl', 'copyHtml', 'copySig'].forEach(function (id) { $(id).disabled = !ok; });
+    ['dl', 'dl2x', 'copyHtml', 'copySig'].forEach(function (id) { $(id).disabled = !ok; });
   }
 
   function copyRich(html) {
@@ -186,14 +201,17 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     });
   }
 
-  $('dl').onclick = function () {
-    var c = R.renderSignature(A, fields(), 2);
+  function downloadPng(scale) {
+    var c = R.renderSignature(A, fields(), scale);
     c.toBlob(function (b) {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = slug(els.name.value) + '-' + fileBrand(brand) + '-signature.png';
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = slug(els.name.value) + '-' + fileBrand(brand) + '-signature' + (scale === 2 ? '-2x' : '') + '.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-      say('PNG downloaded (1100 \u00D7 550 px; insert at ~550 px wide).');
+      say(scale === 2 ? 'PNG downloaded (1100 \u00D7 550 px).' : 'PNG downloaded (550 \u00D7 275 px).');
     }, 'image/png');
-  };
+  }
+  $('dl').onclick = function () { downloadPng(1); };
+  $('dl2x').onclick = function () { downloadPng(2); };
   $('copyHtml').onclick = function () {
     var html = buildHtml(fields(), ASSET_ORIGIN);
     (navigator.clipboard ? navigator.clipboard.writeText(html) : Promise.reject()).then(function () { say('HTML copied.'); }, function () { say('Could not copy automatically. Select the HTML preview and copy manually.', true); });
@@ -233,13 +251,13 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     }
     update();
   }
-  function placeCursor(raw, cursor, display) {
-    var el = els.phone;
+  function placeCursor(slot, raw, cursor, display) {
+    var el = slot.input;
     if (cursor >= raw.length) { try { el.setSelectionRange(display.length, display.length); } catch (e) {} return; }
     var digitsBefore = raw.slice(0, cursor).replace(/\D/g, '').length;
     if (raw.trim().charAt(0) !== '+' && display.charAt(0) === '+') {
       if (raw.replace(/\D/g, '').charAt(0) === '0' && digitsBefore > 0) digitsBefore -= 1;
-      digitsBefore += callingCode(els.country.value).length;
+      digitsBefore += callingCode(slot.country.value).length;
     }
     var pos = display.length, seen = 0;
     if (digitsBefore <= 0) pos = 0;
@@ -248,17 +266,19 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     }
     try { el.setSelectionRange(pos, pos); } catch (e2) {}
   }
-  function onPhoneInput() {
-    var raw = els.phone.value;
-    var cursor = els.phone.selectionStart == null ? raw.length : els.phone.selectionStart;
-    var result = formatPhoneInput(els.country.value, raw);
-    rememberPhone(result);
-    placeCursor(raw, cursor, result.display);
+  function onPhoneInput(which) {
+    var slot = phoneSlot(which);
+    var raw = slot.input.value;
+    var cursor = slot.input.selectionStart == null ? raw.length : slot.input.selectionStart;
+    var result = formatPhoneInput(slot.country.value, raw);
+    rememberPhone(slot, result);
+    placeCursor(slot, raw, cursor, result.display);
     update();
   }
-  function onCountryChange() {
-    els.phone.placeholder = phonePlaceholder(els.country.value);
-    rememberPhone(formatPhoneInput(els.country.value, phoneNational));
+  function onCountryChange(which) {
+    var slot = phoneSlot(which);
+    slot.input.placeholder = phonePlaceholder(slot.country.value);
+    rememberPhone(slot, formatPhoneInput(slot.country.value, slot.state.national));
     update();
   }
 
@@ -285,8 +305,12 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   els.email.addEventListener('paste', onEmailPaste);
   els.email.addEventListener('input', onEmailInput);
   els.domain.addEventListener('change', update);
-  els.phone.addEventListener('input', onPhoneInput);
-  els.country.addEventListener('change', onCountryChange);
+  els.phone.addEventListener('input', function () { onPhoneInput('phone'); });
+  els.phone2.addEventListener('input', function () { onPhoneInput('phone2'); });
+  els.country.addEventListener('change', function () { onCountryChange('phone'); });
+  els.country2.addEventListener('change', function () { onCountryChange('phone2'); });
+  els.phoneLabel.addEventListener('change', update);
+  els.phone2Label.addEventListener('change', update);
   update();
   R.assets().then(function (a) { A = a; update(); }, function () { say('Could not load assets. Please reload.', true); });
 })();
