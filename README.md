@@ -5,7 +5,7 @@ Static, client-side tool (no backend, no storage, no analytics). Colleagues ente
 - **Copy Signature**: primary action. Copies `text/html` and `text/plain` so the signature pastes into Outlook (Classic, New Outlook, Web, Mobile) and Gmail with clickable `mailto:`, `tel:`, website, and booking links.
 - **Download PNG**: secondary option. A picture of the signature with no clickable links.
 
-Hosted images use absolute production URLs (`https://synthesys-email-signature.vercel.app/assets/...`) with explicit width and height. Logos and contact icons are solid RGB PNGs on white.
+Copied signature HTML uses company-owned HubSpot File Manager URLs (`https://info.synthesyshealth.com/hubfs/synthesys-email-signatures/...`) with explicit width and height. The optional PNG canvas export still loads the same images from local `/assets/` files.
 
 ## Layout
 - `public/` is the deployed site (`vercel.json` sets `outputDirectory: public`, no build step).

@@ -16,8 +16,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   };
   var brand = 'synthesys';
   var status = $('status'), timer;
-  var PREVIEW_ORIGIN = location.origin;
-  var COPY_ORIGIN = 'https://synthesys-email-signature.vercel.app';
+  var ASSET_BASE = 'https://info.synthesyshealth.com/hubfs/synthesys-email-signatures';
   var FONT = 'Aptos, Calibri, Arial, Helvetica, sans-serif';
   var TABLE_RESET = 'border:0;border-style:none;border-width:0;border-color:transparent;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
   var CELL_RESET = 'border:0;border-style:none;border-width:0;border-color:transparent;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
@@ -152,13 +151,14 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     if (tel) return '<a href="tel:' + esc(tel) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + text + '</a>';
     return '<span style="font-family:' + FONT + ';font-size:14px;line-height:20px;color:#00002E;">' + text + '</span>';
   }
-  function contactRow(icon, alt, inner, origin) {
+  function assetUrl(name) { return ASSET_BASE + '/' + name; }
+  function contactRow(icon, alt, inner) {
     return '<div style="margin:0;padding:3px 0;line-height:20px;font-family:' + FONT + ';font-size:14px;color:#00002E;">' +
-      '<img src="' + origin + '/assets/' + icon + '" width="16" height="16" alt="' + alt + '" style="display:inline-block;vertical-align:middle;border:0;width:16px;height:16px;margin:0 8px 0 0;">' +
+      '<img src="' + assetUrl(icon) + '" width="16" height="16" alt="' + alt + '" style="display:inline-block;vertical-align:middle;border:0;width:16px;height:16px;margin:0 8px 0 0;">' +
       '<span style="vertical-align:middle;">' + inner + '</span></div>';
   }
 
-  function buildHtml(f, origin) {
+  function buildHtml(f) {
     var name = (R.clean(f.name) || 'First Last').toUpperCase();
     var credentials = R.clean(f.credentials).toUpperCase();
     var title = R.clean(f.title).toUpperCase();
@@ -173,16 +173,16 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     if (phone && phone2) phoneInner += '<span style="font-family:' + FONT + ';font-size:14px;line-height:20px;color:#00002E;"> | </span>';
     if (phone2) phoneInner += phonePiece(R.clean(f.phone2Label), phone2, f.tel2);
     var rows = '';
-    if (phoneInner) rows += contactRow('icon-phone.png', 'Phone', phoneInner, origin);
-    rows += contactRow('icon-email.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + esc(email) + '</a>', origin);
-    rows += contactRow('icon-web.png', 'Website', '<a href="https://www.synthesyshealth.com/" style="' + linkStyle() + 'font-size:14px;line-height:20px;">synthesyshealth.com</a>', origin);
+    if (phoneInner) rows += contactRow('icon-phone.png', 'Phone', phoneInner);
+    rows += contactRow('icon-email.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + esc(email) + '</a>');
+    rows += contactRow('icon-web.png', 'Website', '<a href="https://www.synthesyshealth.com/" style="' + linkStyle() + 'font-size:14px;line-height:20px;">synthesyshealth.com</a>');
 
     return '<!--[if mso]><style>td, span, a, p, div { font-family: Calibri, Arial, sans-serif !important; }</style><![endif]-->\n' +
       '<table cellpadding="0" cellspacing="0" border="0" width="600" role="presentation" style="width:600px;' + TABLE_RESET + 'background-color:#FFFFFF;">\n' +
       '<tr border="0" style="' + CELL_RESET + '">\n' +
       '<td border="0" width="190" valign="middle" align="center" style="width:190px;padding:16px 20px 16px 10px;background-color:#FFFFFF;vertical-align:middle;' + CELL_RESET + 'border-right:2px solid #7EC2F3;">' +
       '<a href="https://www.synthesyshealth.com/" style="text-decoration:none;border:0;">' +
-      '<img src="' + origin + '/assets/' + logo.src + '" width="' + logo.w + '" height="' + logo.h + '" alt="' + logo.alt + '" style="display:block;border:0;width:' + logo.w + 'px;height:' + logo.h + 'px;margin:0 auto;">' +
+      '<img src="' + assetUrl(logo.src) + '" width="' + logo.w + '" height="' + logo.h + '" alt="' + logo.alt + '" style="display:block;border:0;width:' + logo.w + 'px;height:' + logo.h + 'px;margin:0 auto;">' +
       '</a></td>\n' +
       '<td border="0" width="410" valign="middle" style="width:410px;padding:12px 0 12px 22px;background-color:#FFFFFF;vertical-align:middle;' + CELL_RESET + '">\n' +
       '<div style="font-family:' + FONT + ';font-size:22px;line-height:26px;letter-spacing:1px;color:#2464DF;text-transform:uppercase;mso-font-alt:Calibri;">' + esc(name) + '</div>\n' +
@@ -212,7 +212,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       bookingUrl: f.bookingUrl, bookingLabel: f.bookingLabel
     };
     if (A) R.renderSignature(A, show, 1, $('cv'));
-    $('htmlprev').innerHTML = buildHtml(f, PREVIEW_ORIGIN);
+    $('htmlprev').innerHTML = buildHtml(f);
     var ok = !!(A && valid());
     ['dl', 'dl2x', 'copySig'].forEach(function (id) { $(id).disabled = !ok; });
   }
@@ -245,7 +245,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   $('dl').onclick = function () { downloadPng(1); };
   $('dl2x').onclick = function () { downloadPng(2); };
   $('copySig').onclick = function () {
-    copyRich(buildHtml(fields(), COPY_ORIGIN)).then(function () { say('Signature copied. Paste it into your Outlook signature editor.'); }, function () { say('Could not copy automatically. Select the preview and copy manually.', true); });
+    copyRich(buildHtml(fields())).then(function () { say('Signature copied. Paste it into your Outlook signature editor.'); }, function () { say('Could not copy automatically. Select the preview and copy manually.', true); });
   };
 
   function emailFromText(text) {
@@ -336,5 +336,5 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   update();
   R.assets().then(function (a) { A = a; update(); }, function () { say('Could not load assets. Please reload.', true); });
 
-  window.SigApp = { buildHtml: buildHtml, fields: fields, copyOrigin: COPY_ORIGIN };
+  window.SigApp = { buildHtml: buildHtml, fields: fields, assetBase: ASSET_BASE };
 })();
