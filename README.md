@@ -1,18 +1,21 @@
 # Synthesys email signature generator
 
-Static, client-side tool (no backend, no storage, no analytics). Colleagues enter name, title, email and phone; the page shows a live preview and offers:
+Static, client-side tool (no backend, no storage, no analytics). Colleagues enter name, title, email, phone, and an optional booking link; the page shows a live rich-text preview and copies Outlook-safe HTML.
 
-- **Download PNG**: 1100 x 550 px (2x of a 550 px-wide signature).
-- **Copy HTML / Copy signature**: Outlook-friendly, table-based HTML with inline styles, web-safe font fallbacks, clickable `mailto:`, `tel:` and `https://synthesyshealth.com` links, and the fixed branding as hosted images (`/assets/signature-logo.png`, `/assets/signature-banner.png`, `/assets/icon-*.png`). Image URLs are absolute and use the origin the page is served from, so the site must be publicly reachable for recipients to see the images.
+- **Copy Signature**: primary action. Copies `text/html` and `text/plain` so the signature pastes into Outlook (Classic, New Outlook, Web, Mobile) and Gmail with clickable `mailto:`, `tel:`, website, and booking links.
+- **Download PNG**: secondary option. A picture of the signature with no clickable links.
+
+Hosted images use absolute production URLs (`https://synthesys-email-signature.vercel.app/assets/...`) with explicit width and height. Logos and contact icons are solid RGB PNGs on white.
 
 ## Layout
 - `public/` is the deployed site (`vercel.json` sets `outputDirectory: public`, no build step).
-- `public/render.js` draws the signature on a canvas (same code produces the PNG download and the hosted banner/logo/icon PNGs).
-- `public/assets/*.svg` come from the Synthesys 2026 template deck (`templates/synthesys-2026/Synthesys-Template.pptx`): stacked logo (recoloured Deep Navy), phone, globe and envelope icons.
-- `public/fonts/` has Latin subsets of Josefin Sans and Urbanist (SIL OFL, from Google Fonts).
-- `scripts/gen.sh` regenerates the hosted PNGs with headless Chrome, e.g. `scripts/gen.sh banner public/assets/signature-banner.png`. `scripts/compare.py` compares a render against the original template PNG.
+- `public/app.js` builds the rich-text signature and handles copy.
+- `public/render.js` draws the optional PNG export.
+- `public/assets/synthesys-logo.png`, `icon-phone.png`, `icon-email.png`, and `icon-web.png` are the consultant Word-template images.
+- Co-brand lockups: `public/assets/lifelines-logo.png`, `public/assets/neurovative-logo.png`.
 
 ## Local preview
 `python3 -m http.server 8000 --directory public`
 
-Brand: Deep Navy #00002E, Royal Blue #2464DF, Sky Blue #7EC2F3, Light Gray #E6F1FD, Cloud White #F8F9FC, Lime #D7DF23.
+Brand: Deep Navy #00002E, Royal Blue #2464DF, Sky Blue #7EC2F3, White #FFFFFF.
+Font stack: Aptos, Calibri, Arial, Helvetica, sans-serif.
