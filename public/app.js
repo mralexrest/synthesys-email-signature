@@ -51,7 +51,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       var next = detected || country;
       var national = clampNational(next, (num && num.nationalNumber) || '');
       if (next === 'US') {
-        var displayUS = national ? new AsYouType('US').input(national).replace(/-(\d*)$/, ' $1') : display;
+        var displayUS = national ? new AsYouType('US').input(national) : display;
         var parsedUSPlus = national ? parsePhoneNumberFromString(national, 'US') : null;
         return { country: 'US', national: national, display: national ? displayUS : display, e164: (parsedUSPlus && parsedUSPlus.number) || '' };
       }
@@ -65,7 +65,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       var nationalUS = digits;
       if (nationalUS.length > 10 && nationalUS.charAt(0) === '1') nationalUS = nationalUS.slice(1);
       nationalUS = clampNational('US', nationalUS.slice(0, 10));
-      var displayUS = nationalUS ? new AsYouType('US').input(nationalUS).replace(/-(\d*)$/, ' $1') : '';
+      var displayUS = nationalUS ? new AsYouType('US').input(nationalUS) : '';
       var parsedUS = nationalUS ? parsePhoneNumberFromString(nationalUS, 'US') : null;
       return { country: 'US', national: nationalUS, display: displayUS, e164: (parsedUS && parsedUS.number) || (nationalUS ? '+1' + nationalUS : '') };
     }
@@ -78,7 +78,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     return { country: country, national: (parsedNat && parsedNat.nationalNumber) || stripped, display: intlNat.display, e164: intlNat.e164 || ('+' + callingCode(country) + stripped) };
   }
   function phonePlaceholder(country) {
-    return country === 'US' ? '(555) 123 4567' : '+' + callingCode(country) + ' ';
+    return country === 'US' ? '(555) 123-4567' : '+' + callingCode(country) + ' ';
   }
   function fillCountries() {
     var names = (typeof Intl !== 'undefined' && Intl.DisplayNames) ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
@@ -146,10 +146,13 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   function linkStyle(color) {
     return 'color:' + (color || '#00002E') + ';text-decoration:none;font-family:' + FONT + ';';
   }
-  function phonePiece(label, number, tel) {
-    var text = (label ? esc(label) + ' ' : '') + esc(number);
-    if (tel) return '<a href="tel:' + esc(tel) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + text + '</a>';
-    return '<span style="font-family:' + FONT + ';font-size:14px;line-height:20px;color:#00002E;">' + text + '</span>';
+  function phonePiece(label, number, tel, size) {
+    var phoneStyle = 'font-family:' + FONT + ';font-size:' + size + ';line-height:20px;color:#00002E;white-space:nowrap;';
+    var numberHtml = tel
+      ? '<a href="tel:' + esc(tel) + '" style="' + linkStyle() + 'font-size:' + size + ';line-height:20px;white-space:nowrap;">' + esc(number) + '</a>'
+      : '<span style="' + phoneStyle + '">' + esc(number) + '</span>';
+    if (!label) return numberHtml;
+    return '<span style="' + phoneStyle + '">' + esc(label) + '</span> ' + numberHtml;
   }
   function assetUrl(name) { return ASSET_BASE + '/' + name; }
   function contactRow(icon, alt, inner) {
@@ -169,9 +172,10 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     var bookingUrl = R.clean(f.bookingUrl);
     var bookingLabel = R.clean(f.bookingLabel) || 'Book time to meet with me';
     var phoneInner = '';
-    if (phone) phoneInner += phonePiece(R.clean(f.phoneLabel), phone, f.tel);
-    if (phone && phone2) phoneInner += '<span style="font-family:' + FONT + ';font-size:14px;line-height:20px;color:#00002E;"> | </span>';
-    if (phone2) phoneInner += phonePiece(R.clean(f.phone2Label), phone2, f.tel2);
+    var phoneSize = (phone && phone2) ? '13px' : '14px';
+    if (phone) phoneInner += phonePiece(R.clean(f.phoneLabel), phone, f.tel, phoneSize);
+    if (phone && phone2) phoneInner += '<span style="font-family:' + FONT + ';font-size:13px;line-height:20px;color:#00002E;white-space:nowrap;"> | </span>';
+    if (phone2) phoneInner += phonePiece(R.clean(f.phone2Label), phone2, f.tel2, phoneSize);
     var rows = '';
     if (phoneInner) rows += contactRow('icon-phone.png', 'Phone', phoneInner);
     rows += contactRow('icon-email.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + esc(email) + '</a>');
