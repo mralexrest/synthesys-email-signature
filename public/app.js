@@ -3,17 +3,25 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 (function () {
   var R = window.SigRender, A = null;
   var $ = function (id) { return document.getElementById(id); };
-  var els = { name: $('name'), credentials: $('credentials'), title: $('title'), email: $('email'), domain: $('emailDomain'), phone: $('phone'), country: $('phoneCountry'), phoneLabel: $('phoneLabel'), phone2: $('phone2'), country2: $('phone2Country'), phone2Label: $('phone2Label') };
+  var els = {
+    name: $('name'), credentials: $('credentials'), title: $('title'), email: $('email'), domain: $('emailDomain'),
+    phone: $('phone'), country: $('phoneCountry'), phoneLabel: $('phoneLabel'),
+    phone2: $('phone2'), country2: $('phone2Country'), phone2Label: $('phone2Label'),
+    bookingUrl: $('bookingUrl'), bookingLabel: $('bookingLabel')
+  };
   var DOMAINS = ['synthesyshealth.com', 'lifelinesneuro.com', 'anseeg.com', 'neurovativediagnostics.com'];
   var phoneState = {
     phone: { national: '', e164: '' },
     phone2: { national: '', e164: '' }
   };
   var brand = 'synthesys';
-  // HTML signature export stays implemented but hidden. Set true to show Copy HTML, Copy signature, and the HTML preview.
-  var SHOW_HTML_EXPORT = false;
   var status = $('status'), timer;
-  var ASSET_ORIGIN = location.origin; // absolute URLs are required by email clients
+  var PREVIEW_ORIGIN = location.origin;
+  var COPY_ORIGIN = 'https://synthesys-email-signature.vercel.app';
+  var FONT = 'Aptos, Calibri, Arial, Helvetica, sans-serif';
+  var TABLE_RESET = 'border:0;border-style:none;border-width:0;border-color:transparent;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
+  var CELL_RESET = 'border:0;border-style:none;border-width:0;border-color:transparent;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
+  var DISCLAIMER = 'Services provided by Neurovative &amp; ANS | Equipment manufactured by Lifelines Neuro';
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function callingCode(country) { return String(getCountryCallingCode(country)); }
@@ -23,9 +31,6 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     while (d.length && validatePhoneNumberLength(d, country) === 'TOO_LONG') d = d.slice(0, -1);
     return d;
   }
-  // US display matches the template: "(708) 765 3941" (space, no dash).
-  // Other countries use AsYouType international. formatInternational() replaces it
-  // when the number is valid and that form is at least as grouped (they match once complete).
   function preferInternational(display, national, country) {
     var parsed = national ? parsePhoneNumberFromString(national, country) : null;
     if (!parsed) return { display: display, e164: '' };
@@ -103,11 +108,18 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     if (!local) return '';
     return local + '@' + els.domain.value;
   }
+  function bookingHref(raw) {
+    var v = R.clean(raw);
+    if (!v) return '';
+    if (/^https?:\/\//i.test(v)) return v;
+    return 'https://' + v.replace(/^\/+/, '');
+  }
   function fields() {
     return {
       name: els.name.value, credentials: els.credentials.value, title: els.title.value, email: emailAddress(), brand: brand,
       phone: phoneState.phone.national ? els.phone.value : '', tel: phoneState.phone.national ? phoneState.phone.e164 : '', phoneLabel: els.phoneLabel.value,
-      phone2: phoneState.phone2.national ? els.phone2.value : '', tel2: phoneState.phone2.national ? phoneState.phone2.e164 : '', phone2Label: els.phone2Label.value
+      phone2: phoneState.phone2.national ? els.phone2.value : '', tel2: phoneState.phone2.national ? phoneState.phone2.e164 : '', phone2Label: els.phone2Label.value,
+      bookingUrl: bookingHref(els.bookingUrl.value), bookingLabel: R.clean(els.bookingLabel.value) || 'Book time to meet with me'
     };
   }
   function rememberPhone(slot, result) {
@@ -122,59 +134,69 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   function valid() { var f = fields(); return R.clean(f.name) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.clean(f.email)); }
   function say(msg, err) { status.textContent = msg; status.className = err ? 'err' : ''; clearTimeout(timer); if (msg) timer = setTimeout(function () { status.textContent = ''; }, 6000); }
 
-  // Word uses only the first installed face, then Times New Roman. mso-font-alt and the
-  // MSO <font> wrappers are the Outlook-only fallback; other clients keep this stack.
-  var FONT_SANS = "'Urbanist','Segoe UI',Calibri,Helvetica,Arial,sans-serif";
-  var FONT_NAME = "'Josefin Sans','Century Gothic','Segoe UI',Arial,sans-serif";
-  var MSO_ALT_SANS = "'Segoe UI'";
-  var MSO_ALT_NAME = "'Century Gothic'";
-  var MSO_FACE_SANS = 'Segoe UI, Calibri, Arial, sans-serif';
-  var MSO_FACE_NAME = 'Century Gothic, Segoe UI, Arial, sans-serif';
-  var MSO_STYLE = "<!--[if mso]><style>td, span, a, p, div { font-family: 'Segoe UI', Calibri, Arial, sans-serif !important; } .sig-name { font-family: 'Century Gothic', 'Segoe UI', Arial, sans-serif !important; }</style><![endif]-->";
-
-  function msoWrap(inner, face) {
-    return '<!--[if mso]><font face="' + face + '"><![endif]-->' + inner + '<!--[if mso]></font><![endif]-->';
+  function logoFor(kind) {
+    if (kind === 'lifelines') return { src: 'lifelines-logo.png', w: 157, h: 96, alt: 'Lifelines Neuro and Synthesys Brain Health' };
+    if (kind === 'neurovative') return { src: 'neurovative-logo.png', w: 153, h: 90, alt: 'Neurovative Diagnostics and Synthesys Brain Health' };
+    return { src: 'synthesys-logo.png', w: 150, h: 110, alt: 'Synthesys Brain Health' };
+  }
+  function tagline(kind) {
+    return kind === 'lifelines'
+      ? 'Hardware · Software · Monitoring · Education · Clinical Trial Support'
+      : 'Hardware · Software · Monitoring · Education · Support';
+  }
+  function linkStyle(color) {
+    return 'color:' + (color || '#00002E') + ';text-decoration:none;font-family:' + FONT + ';';
+  }
+  function phonePiece(label, number, tel) {
+    var text = (label ? esc(label) + ' ' : '') + esc(number);
+    if (tel) return '<a href="tel:' + esc(tel) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + text + '</a>';
+    return '<span style="font-family:' + FONT + ';font-size:14px;line-height:20px;color:#00002E;">' + text + '</span>';
+  }
+  function contactRow(icon, alt, inner, origin) {
+    return '<div style="margin:0;padding:3px 0;line-height:20px;font-family:' + FONT + ';font-size:14px;color:#00002E;">' +
+      '<img src="' + origin + '/assets/' + icon + '" width="16" height="16" alt="' + alt + '" style="display:inline-block;vertical-align:middle;border:0;width:16px;height:16px;margin:0 8px 0 0;">' +
+      '<span style="vertical-align:middle;">' + inner + '</span></div>';
   }
 
   function buildHtml(f, origin) {
-    var name = R.clean(f.name) || 'First Last', credentials = R.clean(f.credentials), title = R.clean(f.title), email = R.clean(f.email) || 'first.last@synthesyshealth.com', phone = R.clean(f.phone), phone2 = R.clean(f.phone2);
+    var name = (R.clean(f.name) || 'First Last').toUpperCase();
+    var credentials = R.clean(f.credentials).toUpperCase();
+    var title = R.clean(f.title).toUpperCase();
+    var email = R.clean(f.email) || 'first.last@synthesyshealth.com';
+    var phone = R.clean(f.phone), phone2 = R.clean(f.phone2);
     var kind = f.brand || 'synthesys';
-    var u = function (p) { return origin + '/assets/' + p; };
-    var logo = kind === 'lifelines' ? { src: 'lifelines-logo.png', w: 157, h: 96, alt: 'Lifelines Neuro and Synthesys Brain Health' }
-      : kind === 'neurovative' ? { src: 'neurovative-logo.png', w: 153, h: 90, alt: 'Neurovative Diagnostics and Synthesys Brain Health' }
-      : { src: 'signature-logo.png', w: 158, h: 116, alt: 'Synthesys Brain Health' };
-    var bannerName = kind === 'lifelines' ? 'band-lifelines.png' : kind === 'neurovative' ? 'band-neurovative.png' : 'band-synthesys.png';
-    var bannerSrc = 'https://synthesys-email-signature.vercel.app/assets/' + bannerName;
-    function row(icon, alt, inner) {
-      return '<tr><td width="16" valign="middle" style="padding:0 12px 0 0;width:16px;height:24px;"><img src="' + u(icon) + '" width="16" height="16" alt="' + alt + '" style="display:block;border:0;width:16px;height:16px;"></td>' +
-        '<td valign="middle" style="padding:0;height:24px;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:14px;line-height:20px;color:#1A1A1A;">' + inner + '</td></tr>';
-    }
-    var linkStyle = 'color:#1A1A1A;text-decoration:none;font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';';
-    function phoneText(label, number) {
-      return (label ? '<span style="font-size:11px;">' + esc(label) + '</span>&nbsp;&nbsp;' : '') + esc(number);
-    }
+    var logo = logoFor(kind);
+    var bookingUrl = R.clean(f.bookingUrl);
+    var bookingLabel = R.clean(f.bookingLabel) || 'Book time to meet with me';
+    var phoneInner = '';
+    if (phone) phoneInner += phonePiece(R.clean(f.phoneLabel), phone, f.tel);
+    if (phone && phone2) phoneInner += '<span style="font-family:' + FONT + ';font-size:14px;line-height:20px;color:#00002E;"> | </span>';
+    if (phone2) phoneInner += phonePiece(R.clean(f.phone2Label), phone2, f.tel2);
     var rows = '';
-    if (phone) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel) + '" style="' + linkStyle + '">' + msoWrap(phoneText(R.clean(f.phoneLabel), phone), MSO_FACE_SANS) + '</a>');
-    if (phone2) rows += row('icon-phone.png', 'Phone', '<a href="tel:' + esc(f.tel2) + '" style="' + linkStyle + '">' + msoWrap(phoneText(R.clean(f.phone2Label), phone2), MSO_FACE_SANS) + '</a>');
-    rows += row('icon-mail.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle + '">' + msoWrap(esc(email), MSO_FACE_SANS) + '</a>');
-    rows += row('icon-globe.png', 'Website', '<a href="https://synthesyshealth.com" style="' + linkStyle + '">' + msoWrap('synthesyshealth.com', MSO_FACE_SANS) + '</a>');
-    var nameStyle = 'font-family:' + FONT_NAME + ';mso-font-alt:' + MSO_ALT_NAME + ';font-size:23px;line-height:26px;letter-spacing:1px;text-transform:uppercase;color:#2464DF;' + (credentials || title ? '' : 'padding-bottom:10px;');
-    var credsStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:11px;line-height:14px;letter-spacing:2px;font-weight:bold;font-style:italic;text-transform:uppercase;color:#242424;padding:' + (title ? '6px 0 2px 0' : '6px 0 12px 0') + ';';
-    var titleStyle = 'font-family:' + FONT_SANS + ';mso-font-alt:' + MSO_ALT_SANS + ';font-size:12px;line-height:16px;letter-spacing:2px;font-weight:700;text-transform:uppercase;color:#242424;padding:' + (credentials ? '2px 0 12px 0' : '8px 0 14px 0') + ';';
-    return MSO_STYLE + '\n' +
-      '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;background-color:#FFFFFF;">\n' +
-      '<tr><td style="padding:0;">\n' +
-      '<table cellpadding="0" cellspacing="0" border="0" width="550" style="width:550px;border-collapse:collapse;"><tr>\n' +
-      '<td width="188" valign="middle" align="center" style="width:188px;padding:12px 0 12px 0;"><a href="https://synthesyshealth.com"><img src="' + u(logo.src) + '" width="' + logo.w + '" height="' + logo.h + '" alt="' + logo.alt + '" style="display:block;border:0;width:' + logo.w + 'px;height:' + logo.h + 'px;margin:0 auto;"></a></td>\n' +
-      '<td width="2" style="width:2px;font-size:0;line-height:0;border-left:2px solid #7EC2F3;">&nbsp;</td>\n' +
-      '<td valign="middle" style="padding:6px 0 6px 20px;">\n' +
-      '<div class="sig-name" style="' + nameStyle + '">' + msoWrap(esc(name), MSO_FACE_NAME) + '</div>\n' +
-      (credentials ? '<div style="' + credsStyle + '">' + msoWrap(esc(credentials), MSO_FACE_SANS) + '</div>\n' : '') +
-      (title ? '<div style="' + titleStyle + '">' + msoWrap(esc(title), MSO_FACE_SANS) + '</div>\n' : '') +
-      '<table cellpadding="0" cellspacing="0" border="0">' + rows + '</table>\n' +
-      '</td></tr></table>\n' +
+    if (phoneInner) rows += contactRow('icon-phone.png', 'Phone', phoneInner, origin);
+    rows += contactRow('icon-email.png', 'Email', '<a href="mailto:' + esc(email) + '" style="' + linkStyle() + 'font-size:14px;line-height:20px;">' + esc(email) + '</a>', origin);
+    rows += contactRow('icon-web.png', 'Website', '<a href="https://www.synthesyshealth.com/" style="' + linkStyle() + 'font-size:14px;line-height:20px;">synthesyshealth.com</a>', origin);
+
+    return '<!--[if mso]><style>td, span, a, p, div { font-family: Calibri, Arial, sans-serif !important; }</style><![endif]-->\n' +
+      '<table cellpadding="0" cellspacing="0" border="0" width="600" role="presentation" style="width:600px;' + TABLE_RESET + 'background-color:#FFFFFF;">\n' +
+      '<tr border="0" style="' + CELL_RESET + '">\n' +
+      '<td border="0" width="190" valign="middle" align="center" style="width:190px;padding:16px 20px 16px 10px;background-color:#FFFFFF;vertical-align:middle;' + CELL_RESET + 'border-right:2px solid #7EC2F3;">' +
+      '<a href="https://www.synthesyshealth.com/" style="text-decoration:none;border:0;">' +
+      '<img src="' + origin + '/assets/' + logo.src + '" width="' + logo.w + '" height="' + logo.h + '" alt="' + logo.alt + '" style="display:block;border:0;width:' + logo.w + 'px;height:' + logo.h + 'px;margin:0 auto;">' +
+      '</a></td>\n' +
+      '<td border="0" width="410" valign="middle" style="width:410px;padding:12px 0 12px 22px;background-color:#FFFFFF;vertical-align:middle;' + CELL_RESET + '">\n' +
+      '<div style="font-family:' + FONT + ';font-size:22px;line-height:26px;letter-spacing:1px;color:#2464DF;text-transform:uppercase;mso-font-alt:Calibri;">' + esc(name) + '</div>\n' +
+      (credentials ? '<div style="font-family:' + FONT + ';font-size:11px;line-height:14px;letter-spacing:1px;font-weight:bold;color:#00002E;text-transform:uppercase;padding:4px 0 0 0;mso-font-alt:Calibri;">' + esc(credentials) + '</div>\n' : '') +
+      (title ? '<div style="font-family:' + FONT + ';font-size:12px;line-height:16px;letter-spacing:1.5px;font-weight:bold;color:#00002E;text-transform:uppercase;padding:3px 0 8px 0;mso-font-alt:Calibri;">' + esc(title) + '</div>\n' : '<div style="padding:0 0 8px 0;font-size:0;line-height:0;">&nbsp;</div>\n') +
+      rows +
+      (bookingUrl ? '<div style="padding:10px 0 0 0;"><a href="' + esc(bookingUrl) + '" style="' + linkStyle('#2464DF') + 'font-size:14px;line-height:20px;font-weight:bold;">' + esc(bookingLabel) + '</a></div>\n' : '') +
       '</td></tr>\n' +
-      '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="https://synthesyshealth.com"><img src="' + bannerSrc + '" width="550" height="88" alt="' + esc('Scalable EEG Solutions Built Around You. ' + R.bandTagline(kind) + '. Services provided by Neurovative & ANS | Equipment manufactured by Lifelines Neuro') + '" style="display:block;border:0;width:550px;height:88px;"></a></td></tr>\n' +
+      '<tr border="0" style="' + CELL_RESET + '">\n' +
+      '<td border="0" colspan="2" bgcolor="#00002E" style="background-color:#00002E;padding:14px 12px 12px 12px;' + CELL_RESET + '">\n' +
+      '<div style="font-family:' + FONT + ';font-size:17px;line-height:22px;color:#7EC2F3;text-align:center;mso-font-alt:Calibri;">Scalable EEG Solutions Built Around You</div>\n' +
+      '<div style="font-family:' + FONT + ';font-size:13px;line-height:18px;color:#FFFFFF;text-align:center;padding:2px 0 10px 0;mso-font-alt:Calibri;">' + esc(tagline(kind)) + '</div>\n' +
+      '<div style="border:1px solid #FFFFFF;padding:5px 6px;text-align:center;white-space:nowrap;font-family:' + FONT + ';font-size:13px;line-height:18px;color:#FFFFFF;mso-font-alt:Calibri;">' + DISCLAIMER + '</div>\n' +
+      '</td></tr>\n' +
       '</table>';
   }
 
@@ -183,11 +205,16 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
 
   function update() {
     var f = fields();
-    var show = { name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title), email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone), phoneLabel: R.clean(f.phoneLabel), phone2: R.clean(f.phone2), phone2Label: R.clean(f.phone2Label), brand: f.brand };
+    var show = {
+      name: R.clean(f.name) || 'First Last', credentials: R.clean(f.credentials), title: R.clean(f.title),
+      email: R.clean(f.email) || 'first.last@synthesyshealth.com', phone: R.clean(f.phone), phoneLabel: R.clean(f.phoneLabel),
+      phone2: R.clean(f.phone2), phone2Label: R.clean(f.phone2Label), brand: f.brand,
+      bookingUrl: f.bookingUrl, bookingLabel: f.bookingLabel
+    };
     if (A) R.renderSignature(A, show, 1, $('cv'));
-    $('htmlprev').innerHTML = buildHtml(f, ASSET_ORIGIN);
+    $('htmlprev').innerHTML = buildHtml(f, PREVIEW_ORIGIN);
     var ok = !!(A && valid());
-    ['dl', 'dl2x', 'copyHtml', 'copySig'].forEach(function (id) { $(id).disabled = !ok; });
+    ['dl', 'dl2x', 'copySig'].forEach(function (id) { $(id).disabled = !ok; });
   }
 
   function copyRich(html) {
@@ -196,8 +223,13 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       return navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
     }
     return new Promise(function (res, rej) {
-      var r = document.createRange(); r.selectNodeContents($('htmlprev')); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      var ok = document.execCommand('copy'); s.removeAllRanges(); ok ? res() : rej(new Error('copy blocked'));
+      var holder = document.createElement('div');
+      holder.setAttribute('contenteditable', 'true');
+      holder.style.position = 'fixed'; holder.style.left = '-9999px';
+      holder.innerHTML = html;
+      document.body.appendChild(holder);
+      var r = document.createRange(); r.selectNodeContents(holder); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      var ok = document.execCommand('copy'); s.removeAllRanges(); holder.remove(); ok ? res() : rej(new Error('copy blocked'));
     });
   }
 
@@ -207,17 +239,13 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       var a = document.createElement('a'); a.href = URL.createObjectURL(b);
       a.download = slug(els.name.value) + '-' + fileBrand(brand) + '-signature' + (scale === 2 ? '-2x' : '') + '.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-      say(scale === 2 ? 'PNG downloaded (1100 \u00D7 550 px).' : 'PNG downloaded (550 \u00D7 275 px).');
+      say(scale === 2 ? 'PNG downloaded (1200 px wide).' : 'PNG downloaded (600 px wide).');
     }, 'image/png');
   }
   $('dl').onclick = function () { downloadPng(1); };
   $('dl2x').onclick = function () { downloadPng(2); };
-  $('copyHtml').onclick = function () {
-    var html = buildHtml(fields(), ASSET_ORIGIN);
-    (navigator.clipboard ? navigator.clipboard.writeText(html) : Promise.reject()).then(function () { say('HTML copied.'); }, function () { say('Could not copy automatically. Select the HTML preview and copy manually.', true); });
-  };
   $('copySig').onclick = function () {
-    copyRich(buildHtml(fields(), ASSET_ORIGIN)).then(function () { say('Signature copied. Paste it into your Outlook signature editor.'); }, function () { say('Could not copy automatically. Try Copy HTML or download the PNG.', true); });
+    copyRich(buildHtml(fields(), COPY_ORIGIN)).then(function () { say('Signature copied. Paste it into your Outlook signature editor.'); }, function () { say('Could not copy automatically. Select the preview and copy manually.', true); });
   };
 
   function emailFromText(text) {
@@ -282,13 +310,6 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     update();
   }
 
-  function applyExportMode() {
-    var nodes = document.querySelectorAll('[data-html-export]');
-    for (var i = 0; i < nodes.length; i++) {
-      if (SHOW_HTML_EXPORT) nodes[i].removeAttribute('hidden');
-      else nodes[i].setAttribute('hidden', '');
-    }
-  }
   function selectBrand(next) {
     brand = next;
     var tabs = document.querySelectorAll('.tab');
@@ -296,7 +317,6 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
     update();
   }
   fillCountries();
-  applyExportMode();
   var tabs = document.querySelectorAll('.tab');
   for (var ti = 0; ti < tabs.length; ti++) tabs[ti].addEventListener('click', function () { selectBrand(this.getAttribute('data-brand')); });
   els.name.addEventListener('input', update);
@@ -311,6 +331,10 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   els.country2.addEventListener('change', function () { onCountryChange('phone2'); });
   els.phoneLabel.addEventListener('change', update);
   els.phone2Label.addEventListener('change', update);
+  els.bookingUrl.addEventListener('input', update);
+  els.bookingLabel.addEventListener('input', update);
   update();
   R.assets().then(function (a) { A = a; update(); }, function () { say('Could not load assets. Please reload.', true); });
+
+  window.SigApp = { buildHtml: buildHtml, fields: fields, copyOrigin: COPY_ORIGIN };
 })();
