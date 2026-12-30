@@ -21,6 +21,7 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
   var TABLE_RESET = 'border:0;border-style:none;border-width:0;border-color:transparent;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
   var CELL_RESET = 'border:0;border-style:none;border-width:0;border-color:transparent;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
   var DISCLAIMER = 'Services provided by Neurovative &amp; ANS | Equipment manufactured by Lifelines Neuro';
+  var LIFELINES_NOTICE = 'This e-mail contains information from Lifelines Neuro Company, which may be privileged or confidential. The information is intended for use only by the individual(s) or entity named above. If you are not the intended recipient, be aware that any disclosure, copying, distribution or use of the contents of this information is strictly prohibited. If you have received this electronic message in error, please notify the sender. All reasonable precautions have been taken to ensure that no viruses are present in this e-mail. Lifelines Neuro Company cannot accept responsibility for loss or damage arising from the use of this message or attachments and we recommend that you undertake your own virus checking procedures as appropriate.';
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function callingCode(country) { return String(getCountryCallingCode(country)); }
@@ -201,7 +202,10 @@ import { AsYouType, parsePhoneNumberFromString, getCountries, getCountryCallingC
       '<div style="font-family:' + FONT + ';font-size:13px;line-height:18px;color:#FFFFFF;text-align:center;padding:2px 0 10px 0;mso-font-alt:Calibri;">' + esc(tagline(kind)) + '</div>\n' +
       '<div style="border:1px solid #FFFFFF;padding:5px 6px;text-align:center;white-space:nowrap;font-family:' + FONT + ';font-size:13px;line-height:18px;color:#FFFFFF;mso-font-alt:Calibri;">' + DISCLAIMER + '</div>\n' +
       '</td></tr>\n' +
-      '</table>';
+      '</table>' +
+      (kind === 'lifelines'
+        ? '\n<div style="font-family:' + FONT + ';font-size:10px;line-height:14px;color:#666666;max-width:600px;width:600px;margin:10px 0 0 0;mso-font-alt:Calibri;">' + LIFELINES_NOTICE + '</div>'
+        : '');
   }
 
   function slug(s) { return R.clean(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'signature'; }
