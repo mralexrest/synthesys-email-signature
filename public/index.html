@@ -21,7 +21,7 @@
     <form id="f" autocomplete="off" onsubmit="return false">
       <label>Full name<input id="name" type="text" placeholder="First Last" maxlength="60" autocomplete="name"></label>
       <label>Credentials <span class="optional">optional</span><input id="credentials" type="text" maxlength="50" placeholder="e.g. MBA, RN, R. EEG T." autocomplete="off"></label>
-      <label>Title<input id="title" type="text" maxlength="70" placeholder="e.g. Global Product Manager, EEG"></label>
+      <label>Title<input id="title" type="text" maxlength="70" placeholder="EEG Technician"></label>
       <label>Email<input id="email" type="text" placeholder="first.last" maxlength="80" autocomplete="email" autocapitalize="off" spellcheck="false" inputmode="email">
         <span class="domain"><span class="at">@</span><select id="emailDomain" aria-label="Email domain">
           <option value="synthesyshealth.com" selected>synthesyshealth.com</option>
@@ -56,16 +56,6 @@
       <button id="copySig" class="primary" disabled>Copy Signature</button>
     </div>
     <p id="status" role="status" aria-live="polite"></p>
-    <details class="how" open>
-      <summary>How to add it to Outlook</summary>
-      <p>Click <b>Copy Signature</b>, then paste into your Outlook signature editor. The copied signature includes clickable phone, email, website, and booking links.</p>
-      <ul>
-        <li><b>New Outlook (Windows/Mac):</b> Settings (gear) &rarr; Accounts &rarr; Signatures &rarr; New signature, click in the editor and paste (Ctrl/Cmd+V). Name it, set it as default for new messages/replies, and Save.</li>
-        <li><b>Classic Outlook (Windows):</b> File &rarr; Options &rarr; Mail &rarr; Signatures&hellip; &rarr; New, paste into the editor, choose defaults, OK.</li>
-        <li><b>Outlook on the web:</b> Settings (gear) &rarr; Account &rarr; Signatures &rarr; New signature, paste, set defaults, Save.</li>
-      </ul>
-      <p class="small">Some email clients hide images until the reader allows them. The logo and icons load from this site, so keep this site online.</p>
-    </details>
     <details class="png-export">
       <summary>PNG download (optional)</summary>
       <p class="small">The PNG is a picture of the signature. It has no clickable links. Prefer Copy Signature for Outlook and Gmail.</p>
@@ -81,6 +71,74 @@
     <div class="frame"><div id="htmlprev"></div></div>
   </section>
 </main>
+<section class="wrap setup">
+  <div class="card">
+    <details class="setup-guide" open>
+      <summary>How to Add Your Signature</summary>
+      <p class="setup-lead">Click <b>Copy Signature</b>, then paste it into your email app. Before you paste, <b>delete any old signature first</b> and <b>set the new one as your default for both new messages and replies/forwards</b>.</p>
+      <div class="setup-clients">
+        <details open>
+          <summary>New Outlook &amp; Outlook on the Web</summary>
+          <ol>
+            <li>Click the <b>Settings</b> gear.</li>
+            <li>Go to <b>Account</b> &rarr; <b>Signatures</b>.</li>
+            <li>Click <b>New signature</b>.</li>
+            <li>Paste with <b>Ctrl+V</b> or <b>Cmd+V</b>.</li>
+            <li>Choose the new signature as the default for new messages and replies/forwards.</li>
+            <li>Click <b>Save</b>.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Classic Outlook (Windows)</summary>
+          <ol>
+            <li>Click <b>File</b> &rarr; <b>Options</b> &rarr; <b>Mail</b> &rarr; <b>Signatures</b>.</li>
+            <li>Click <b>New</b>.</li>
+            <li>Paste with <b>Ctrl+V</b>.</li>
+            <li>Choose the new signature as the default for new messages and replies/forwards.</li>
+            <li>Click <b>OK</b>.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Outlook for Mac</summary>
+          <ol>
+            <li>Click <b>Outlook</b> &rarr; <b>Settings</b> &rarr; <b>Signatures</b>.</li>
+            <li>Click <b>+</b>.</li>
+            <li>Paste with <b>Cmd+V</b>.</li>
+            <li>Choose the new signature as the default for new messages and replies/forwards.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Gmail (Web)</summary>
+          <ol>
+            <li>Click the <b>Settings</b> gear, then <b>See all settings</b>.</li>
+            <li>Open the <b>General</b> tab and find <b>Signature</b>.</li>
+            <li>Click <b>Create new</b>.</li>
+            <li>Paste with <b>Ctrl+V</b> or <b>Cmd+V</b>.</li>
+            <li>Scroll down and click <b>Save Changes</b>.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Apple Mail (Mac)</summary>
+          <ol>
+            <li>Click <b>Mail</b> &rarr; <b>Settings</b> &rarr; <b>Signatures</b>.</li>
+            <li>Click <b>+</b>.</li>
+            <li>Uncheck <b>Always match my default message font</b>.</li>
+            <li>Paste with <b>Cmd+V</b>.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Outlook Mobile &amp; Gmail Mobile (iOS / Android)</summary>
+          <p>Mobile email apps strip HTML table layouts when you paste into their signature settings. For those apps, use a simple 3–4 line plain-text signature:</p>
+          <pre class="plain-sig">Name
+Title
+Phone
+synthesyshealth.com</pre>
+          <p>Signatures sent from desktop or web still display cleanly when recipients open them on a phone.</p>
+        </details>
+      </div>
+    </details>
+  </div>
+</section>
 <script src="render.js"></script>
 <script type="module" src="app.js"></script>
 </body>
